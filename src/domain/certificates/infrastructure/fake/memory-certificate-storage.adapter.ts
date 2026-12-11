@@ -11,6 +11,7 @@ import type {
 export class MemoryCertificateStorageAdapter
   implements ICertificateStoragePort
 {
+  readonly primaryProvider = "memory" as const;
   private readonly store = new Map<string, { content: Buffer; contentType: string }>();
 
   async upload(input: CertificateStorageUploadInput): Promise<void> {
