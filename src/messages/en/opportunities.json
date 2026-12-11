@@ -1,26 +1,151 @@
 {
   "meta": {
     "title": "ScholarX Opportunities",
-    "description": "Browse scholarships and opportunities curated for ambitious learners."
+    "description": "Find your next opportunity. Explore scholarships, fellowships, exchanges, Erasmus+, European Solidarity Corps, and other global opportunities."
   },
   "hero": {
-    "badge": "Global Scholarship Database",
-    "title": "Browse <highlight>Opportunities</highlight>",
-    "description": "Discover your next big step with our curated list of scholarships, grants, and programs worldwide.",
-    "aiSearch": "Try AI Search Matching",
-    "poweredBy": "Powered By ScholarX AI",
-    "ariaLabel": "Header section that includes search box"
+    "badge": "Search by what matters to you",
+    "title": "Find your next <highlight>opportunity</highlight>.",
+    "description": "Scholarships are just the beginning. Explore global opportunities for students and young people — from scholarships and fellowships to exchanges, Erasmus+, European Solidarity Corps, and more.",
+    "aiSearch": "Try AI Search",
+    "poweredBy": "Powered by ScholarX AI",
+    "ariaLabel": "Opportunities search header"
+  },
+  "search": {
+    "placeholder": "Search for scholarships, fellowships, grants...",
+    "submit": "Search",
+    "clear": "Clear search",
+    "ariaLabel": "Search opportunities"
+  },
+  "filters": {
+    "category": "Category",
+    "subtype": "Opportunity Type",
+    "funding": "Funding",
+    "targetSegment": "Degree / Level",
+    "apply": "Apply Filters",
+    "clear": "Clear All",
+    "toggleFilters": "Filters",
+    "activeFiltersLabel": "Active filters",
+    "removeFilter": "Remove {label}",
+    "selectedCount": "{label} ({count})",
+    "values": {
+      "academic": "Academic",
+      "non_academic": "Non-Academic",
+      "bachelor": "Bachelor's",
+      "masters": "Master's",
+      "phd": "PhD",
+      "internship": "Internship",
+      "conference": "Conference",
+      "workshop": "Workshop",
+      "volunteering": "Volunteering",
+      "camp": "Camp / Exchange",
+      "fellowship": "Fellowship",
+      "summer_school": "Summer School",
+      "scholarship": "Scholarship",
+      "exchange": "Exchange",
+      "grant": "Grant",
+      "competition": "Competition",
+      "research": "Research",
+      "training": "Training",
+      "fully_funded": "Fully Funded",
+      "partially_funded": "Partially Funded",
+      "stipend": "Stipend",
+      "self_funded": "Self-Funded",
+      "paid": "Paid",
+      "unpaid": "Unpaid",
+      "other": "Other",
+      "high_school": "High School",
+      "undergraduate": "Undergraduate",
+      "graduate": "Graduate"
+    }
+  },
+  "featured": {
+    "eyebrow": "Featured Opportunities",
+    "title": "Upcoming deadlines worth exploring",
+    "deadlineLabel": "Deadline",
+    "fundingLabel": "Funding",
+    "locationLabel": "Location",
+    "viewOpportunity": "View Opportunity"
+  },
+  "aiBanner": {
+    "eyebrow": "Don't know where to start?",
+    "title": "There are thousands of opportunities out there. You don't have to search through all of them yourself.",
+    "description": "Tell ScholarX about your background, interests, and goals — and discover opportunities that may fit you with AI-powered search.",
+    "cta": "Try AI Search"
+  },
+  "categories": {
+    "eyebrow": "Opportunity Categories",
+    "title": "Explore by pathway",
+    "items": {
+      "scholarships": {
+        "title": "Scholarships",
+        "body": "Funding opportunities for undergraduate, graduate, and other students."
+      },
+      "fellowships": {
+        "title": "Fellowships",
+        "body": "Programs designed around learning, leadership, professional development, and impact."
+      },
+      "exchanges": {
+        "title": "Exchanges",
+        "body": "International exchange and cultural learning opportunities."
+      },
+      "erasmus": {
+        "title": "Erasmus+",
+        "body": "European education, training, youth, and mobility opportunities."
+      },
+      "esc": {
+        "title": "European Solidarity Corps",
+        "body": "Opportunities for young people to participate in volunteering and solidarity activities across Europe."
+      },
+      "other": {
+        "title": "Other Global Opportunities",
+        "body": "Competitions, programs, conferences, internships, and opportunities for young people."
+      }
+    }
+  },
+  "disclaimer": {
+    "title": "A note before you apply",
+    "body": "ScholarX curates and summarizes opportunities to help you discover them faster. Always verify final eligibility requirements, funding details, and deadlines directly on the official host organization's website before submitting your application."
   },
   "results": {
     "found": "{count} Opportunities Found",
+    "updating": "Updating opportunities",
     "errorTitle": "Error loading opportunities",
     "errorDescription": "Please try again later or refresh the page.",
     "emptyTitle": "No opportunities found",
-    "emptyDescription": "Try adjusting your search query or filters."
+    "emptyDescription": "Try adjusting your search query or filters.",
+    "resetFilters": "Reset all filters",
+    "tryAiSearch": "Try AI Search",
+    "tryAiSearchFor": "Try AI Search for \"{query}\"",
+    "paginationLabel": "Opportunities pagination",
+    "previousPage": "Previous page",
+    "nextPage": "Next page",
+    "pageNumber": "Page {page}"
   },
   "card": {
     "fullyFunded": "Fully Funded",
     "partiallyFunded": "Partially Funded",
-    "viewDetails": "View Details"
+    "viewDetails": "View Details",
+    "upcomingFeature": "Upcoming Feature",
+    "bookmarkComingSoon": "Save opportunity (Coming soon)",
+    "openDetailsAria": "View details for {title}"
+  },
+  "modal": {
+    "close": "Close dialog",
+    "closeBackdrop": "Close details",
+    "deadline": "Deadline: {date}",
+    "officialWebsite": "Official Website",
+    "fundingDetails": "Funding Details",
+    "opportunityType": "Opportunity Type",
+    "description": "Description",
+    "eligibility": "Eligibility & Requirements",
+    "benefits": "Benefits",
+    "minGpa": "Minimum GPA",
+    "requiredDocuments": "Required Documents",
+    "applicationLink": "Application Link",
+    "copyLink": "Copy link",
+    "copied": "Copied",
+    "applyNow": "Apply Now",
+    "openFullPage": "Open full page"
   }
 }
