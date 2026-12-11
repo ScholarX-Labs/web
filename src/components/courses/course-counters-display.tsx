@@ -6,6 +6,11 @@ import { AnimatedCounter } from "./animated-counter";
 import { ActivityBadge } from "./activity-badge";
 import { Star, Users } from "lucide-react";
 import type { CourseMetrics } from "@/domain/courses/contracts/course-metrics.contract";
+import { useTranslations } from "next-intl";
+import {
+  STUDENT_COUNT_DISPLAY_THRESHOLD,
+  isBelowStudentCountThreshold,
+} from "./counter.constants";
 
 interface CourseCountersDisplayProps {
   initialMetrics: CourseMetrics;
@@ -16,6 +21,7 @@ export function CourseCountersDisplay({
   initialMetrics,
   variant = "default",
 }: CourseCountersDisplayProps) {
+  const t = useTranslations("courses.card");
   const previousEnrollmentRef = useRef(initialMetrics.enrollmentCount);
   const [enrollmentDiff, setEnrollmentDiff] = useState(0);
 
@@ -37,6 +43,8 @@ export function CourseCountersDisplay({
       previousEnrollmentRef.current = metrics.enrollmentCount;
     }
   }, [metrics.enrollmentCount, isSuccess]);
+
+  const isBelowThreshold = isBelowStudentCountThreshold(metrics.enrollmentCount);
 
   if (variant === "hero") {
     return (
@@ -67,14 +75,24 @@ export function CourseCountersDisplay({
         <div className="flex items-center gap-1.5">
           <Users className="w-4 h-4 text-slate-400" />
           <div className="flex items-center">
-            <AnimatedCounter
-              value={metrics.enrollmentCount}
-              label="enrolled"
-              className="inline"
-              layout="inline"
-              abbreviated={true}
-            />
-            <ActivityBadge increment={enrollmentDiff} />
+            {isBelowThreshold ? (
+              <span>
+                {t("studentsCountUnderThreshold", {
+                  threshold: STUDENT_COUNT_DISPLAY_THRESHOLD,
+                })}
+              </span>
+            ) : (
+              <>
+                <AnimatedCounter
+                  value={metrics.enrollmentCount}
+                  label="enrolled"
+                  className="inline"
+                  layout="inline"
+                  abbreviated={true}
+                />
+                <ActivityBadge increment={enrollmentDiff} />
+              </>
+            )}
           </div>
         </div>
       </>
@@ -85,13 +103,23 @@ export function CourseCountersDisplay({
     <div className="flex gap-8 py-4">
       <div className="flex flex-col">
         <div className="flex items-center">
-          <AnimatedCounter
-            value={metrics.enrollmentCount}
-            label="students enrolled"
-            className="text-3xl font-bold"
-            abbreviated={true}
-          />
-          <ActivityBadge increment={enrollmentDiff} />
+          {isBelowThreshold ? (
+            <span className="text-3xl font-bold">
+              {t("studentsCountUnderThreshold", {
+                threshold: STUDENT_COUNT_DISPLAY_THRESHOLD,
+              })}
+            </span>
+          ) : (
+            <>
+              <AnimatedCounter
+                value={metrics.enrollmentCount}
+                label="students enrolled"
+                className="text-3xl font-bold"
+                abbreviated={true}
+              />
+              <ActivityBadge increment={enrollmentDiff} />
+            </>
+          )}
         </div>
       </div>
       {metrics.ratingCount !== undefined && (
