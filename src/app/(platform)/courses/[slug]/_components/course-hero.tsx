@@ -12,6 +12,11 @@ import { StaggerContainer, StaggerItem } from "@/components/animations/stagger";
 import { cn } from "@/lib/utils";
 import { getCategoryStyle } from "@/lib/course-categories";
 import { CourseRichText } from "@/components/courses/course-rich-text";
+import { useTranslations } from "next-intl";
+import {
+  STUDENT_COUNT_DISPLAY_THRESHOLD,
+  isBelowStudentCountThreshold,
+} from "@/components/courses/counter.constants";
 
 interface CourseHeroProps {
   course: Course;
@@ -27,6 +32,8 @@ export function CourseStaticCounters({
   totalRatings?: number;
   studentsCount?: number;
 }) {
+  const t = useTranslations("courses.card");
+
   return (
     <>
       {rating !== undefined && (
@@ -42,7 +49,13 @@ export function CourseStaticCounters({
       {studentsCount !== undefined && (
         <div className="flex items-center gap-1.5">
           <Users className="w-4 h-4 text-slate-400" />
-          <span>{studentsCount.toLocaleString()} enrolled</span>
+          <span>
+            {isBelowStudentCountThreshold(studentsCount)
+              ? t("studentsCountUnderThreshold", {
+                  threshold: STUDENT_COUNT_DISPLAY_THRESHOLD,
+                })
+              : `${studentsCount.toLocaleString()} enrolled`}
+          </span>
         </div>
       )}
     </>
