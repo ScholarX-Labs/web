@@ -1,3 +1,5 @@
+import type { AdminOverviewStats } from "@/domain/admin/contracts/admin-types";
+
 const BASE_URL = "/api/admin";
 
 interface RequestOptions {
@@ -52,7 +54,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
 export const adminApi = {
   stats: {
-    getOverview: () => request<Record<string, unknown>>("/stats"),
+    getOverview: () => request<AdminOverviewStats>("/stats"),
   },
 
   courses: {
