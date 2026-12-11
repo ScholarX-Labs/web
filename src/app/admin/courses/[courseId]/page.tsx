@@ -395,6 +395,7 @@ export default function AdminCourseDetailPage({ params }: { params: Promise<{ co
       </div>
 
       <LessonEditor 
+        courseId={courseId}
         lesson={selectedLesson} 
         isOpen={isEditorOpen} 
         onClose={() => {
@@ -543,6 +544,13 @@ function CurriculumTab({ courseId, lessons, onReorder, isLoading, onEditLesson }
                       {String(index + 1).padStart(2, '0')}
                     </div>
                     <div className="flex sm:hidden gap-2">
+                       <Link
+                        href={`/admin/courses/${courseId}/lessons/${lesson.id}`}
+                        aria-label={`Manage content for ${lesson.title}`}
+                        className="size-9 rounded-xl bg-slate-100/80 flex items-center justify-center text-slate-600"
+                       >
+                        <ListChecks className="size-4" />
+                       </Link>
                        <button 
                         onClick={() => toggleVisibility.mutate(lesson.id)}
                         className="size-9 rounded-xl bg-slate-100/50 flex items-center justify-center text-slate-400"
@@ -601,7 +609,7 @@ function CurriculumTab({ courseId, lessons, onReorder, isLoading, onEditLesson }
                     >
                       <Link href={`/admin/courses/${courseId}/lessons/${lesson.id}`}>
                         <ListChecks className="size-3.5 mr-2 stroke-[3]" />
-                        Manage Tasks
+                        Manage Content
                       </Link>
                     </Button>
                   </div>
