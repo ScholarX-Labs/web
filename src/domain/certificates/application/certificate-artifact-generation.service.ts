@@ -1,28 +1,37 @@
-import type { ICertificateRepository } from "../contracts/certificate.repository";
-import type { ICertificateArtifactRepository } from "../contracts/certificate-artifact.repository";
+import type {
+  CertificateRecord,
+  ICertificateRepository,
+} from "../contracts/certificate.repository";
+import type {
+  CertificateArtifactRecord,
+  ICertificateArtifactRepository,
+} from "../contracts/certificate-artifact.repository";
 import type { ICertificateEventRepository } from "../contracts/certificate-event.repository";
 import type { ICertificateRendererPort } from "../contracts/certificate-renderer.port";
 import type { ICertificateStoragePort } from "../contracts/certificate-storage.port";
 import type { CertificateArtifactJobMessage } from "../contracts/certificate-queue.port";
 import { buildArtifactStorageKey } from "../contracts/certificate-storage.port";
 import { CertificateError } from "../domain/certificate-errors";
-import type { CertificateTemplateVersion } from "../domain/certificate-template";
+import type {
+  CertificateArtifactOutput,
+  CertificateTemplateVersion,
+} from "../domain/certificate-template";
+import { CURRENT_TEMPLATE_VERSION } from "../domain/certificate-template";
+import {
+  ARTIFACT_STORAGE_CONTAINER,
+  MAX_GENERATION_ATTEMPTS,
+  STALE_GENERATING_MS,
+  computeNextAttemptAt,
+} from "../domain/certificate-policy";
 import { invalidatePublicCertificateCache } from "./certificate-cache";
 
-export const ARTIFACT_STORAGE_CONTAINER = "certificates";
+export { ARTIFACT_STORAGE_CONTAINER };
 
 /**
- * CertificateArtifactGenerationService — called by the worker only.
+ * CertificateArtifactGenerationService
  *
- * Design: atomic claim pattern (Outbox/Job pattern).
- * 1. Atomically claim the artifact row (pending/failed → generating).
- * 2. If claim returns null → artifact is already ready or non-retryable; skip.
- * 3. Load certificate snapshot for rendering.
- * 4. Reject if certificate is revoked.
- * 5. Render PDF.
- * 6. Upload to Azure Blob.
- * 7. Mark artifact ready.
- * 8. Record artifact_ready event.
+ * Atomically claims an artifact row, renders the PDF, uploads to object storage,
+ * and transitions state to ready/failed with exponential backoff.
  */
 export class CertificateArtifactGenerationService {
   constructor(
@@ -35,120 +44,232 @@ export class CertificateArtifactGenerationService {
 
   async processJob(message: CertificateArtifactJobMessage): Promise<void> {
     const startedAt = Date.now();
-
-    // Step 1: Atomically claim the artifact row
     const claimed = await this.artifactRepo.markGenerating({
       artifactId: message.artifactId,
     });
 
     if (!claimed) {
-      // markGenerating returned null: the artifact is in a state that cannot
-      // be claimed — either 'ready', 'generating' (taken by another worker or
-      // a crashed one), or nextAttemptAt is still in the future.
-      // Look up by artifactId directly so we don't need certificateId here.
-      const existing = await this.artifactRepo.findById(message.artifactId);
+      await this.handleUnclaimedArtifact(message);
+      return;
+    }
 
-      if (existing?.status === "ready") {
-        console.info("[CertificateArtifactGenerationService] Artifact already ready — skipping", {
-          artifactId: message.artifactId,
+    const certificate = await this.loadRenderableCertificate(
+      message.certificateNumber,
+      message.artifactId,
+    );
+    if (!certificate) return;
+
+    await this.recordGenerationStarted(certificate, message);
+
+    try {
+      const { storageKey, renderOutput } = await this.renderAndUpload(
+        certificate,
+        message,
+      );
+      await this.recordGenerationSuccess(
+        certificate,
+        message,
+        storageKey,
+        renderOutput,
+        Date.now() - startedAt,
+      );
+    } catch (error) {
+      await this.recordGenerationFailure(
+        certificate,
+        message,
+        claimed.attempts ?? 0,
+        Date.now() - startedAt,
+        error,
+      );
+    }
+  }
+
+  /**
+   * Self-healing on-demand generation for download requests whose background
+   * `after()` task has not finished or encountered a stale lock.
+   */
+  async ensureArtifactReadyByNumber(certificateNumber: string): Promise<boolean> {
+    const certificate =
+      await this.certificateRepo.findByPublicNumber(certificateNumber);
+    if (!certificate || certificate.revokedAt) {
+      return false;
+    }
+
+    const artifact = await this.artifactRepo.findRequiredArtifact({
+      certificateId: certificate.id,
+      artifactType: "pdf",
+      templateVersion: CURRENT_TEMPLATE_VERSION,
+    });
+    if (!artifact) {
+      return false;
+    }
+    if (artifact.status === "ready") {
+      return true;
+    }
+
+    if (artifact.status === "generating") {
+      const updatedMs = new Date(artifact.updatedAt).getTime();
+      const isStale =
+        Number.isFinite(updatedMs) &&
+        Date.now() - updatedMs >= STALE_GENERATING_MS;
+      if (isStale) {
+        await this.artifactRepo.markPendingForRegeneration({
+          artifactId: artifact.id,
+          reasonCode: "STALE_GENERATING_DOWNLOAD_REPAIR",
+          reasonMessage: "Stale generating artifact reset during download.",
         });
-        return;
       }
+    } else if (
+      artifact.status === "failed" &&
+      artifact.attempts < MAX_GENERATION_ATTEMPTS
+    ) {
+      await this.artifactRepo.markPendingForRegeneration({
+        artifactId: artifact.id,
+        reasonCode: "FAILED_DOWNLOAD_REPAIR",
+        reasonMessage: "Failed artifact retried on download.",
+      });
+    }
 
-      if (existing?.status === "generating") {
-        // If the worker crashed after uploading but before marking ready, the blob
-        // will be in storage. We check for it to recover immediately without waiting
-        // for the repair job.
-        const storageKey = buildArtifactStorageKey(
-          message.certificateNumber,
-          message.templateVersion,
-          message.artifactType,
+    await this.processJob({
+      schemaVersion: 1,
+      artifactId: artifact.id,
+      certificateId: certificate.id,
+      certificateNumber: certificate.certificateNumber,
+      artifactType: artifact.artifactType,
+      templateVersion: artifact.templateVersion,
+      requestedAt: new Date().toISOString(),
+    });
+
+    const refreshed = await this.artifactRepo.findById(artifact.id);
+    return refreshed?.status === "ready";
+  }
+
+  private async handleUnclaimedArtifact(
+    message: CertificateArtifactJobMessage,
+  ): Promise<void> {
+    const existing = await this.artifactRepo.findById(message.artifactId);
+
+    if (!existing) {
+      throw new CertificateError(
+        "ARTIFACT_NOT_FOUND",
+        404,
+        `Artifact ${message.artifactId} not found in database.`,
+        {
+          artifactId: message.artifactId,
+          certificateNumber: message.certificateNumber,
+        },
+      );
+    }
+
+    if (existing.status === "ready") {
+      console.info(
+        "[CertificateArtifactGenerationService] Artifact already ready — skipping",
+        { artifactId: message.artifactId },
+      );
+      return;
+    }
+
+    if (existing.status === "generating") {
+      const recovered = await this.tryRecoverFromStorage(existing, message);
+      if (!recovered) {
+        console.warn(
+          "[CertificateArtifactGenerationService] Artifact already claimed by another worker (generating) — skipping",
+          { artifactId: message.artifactId, updatedAt: existing.updatedAt },
         );
-        const metadata = await this.storage.getMetadata(storageKey, ARTIFACT_STORAGE_CONTAINER);
-
-        if (metadata && metadata.byteSize > 0) {
-          console.info("[CertificateArtifactGenerationService] Artifact found in storage despite 'generating' status. Repairing inline.", {
-            artifactId: message.artifactId,
-          });
-
-          await this.artifactRepo.markReady({
-            artifactId: message.artifactId,
-            storageContainer: ARTIFACT_STORAGE_CONTAINER,
-            storageKey,
-            contentType: metadata.contentType,
-            byteSize: metadata.byteSize,
-            checksumSha256: "recovered-no-hash",
-            generatedAt: new Date(),
-          });
-
-          await invalidatePublicCertificateCache(message.certificateNumber);
-          return;
-        }
-
-        // Another live worker claimed it, or a crashed worker left it in 'generating'
-        // before upload. The repair job will reset it after STALE_GENERATING_MS.
-        console.warn("[CertificateArtifactGenerationService] Artifact already claimed by another worker (generating) — skipping", {
-          artifactId: message.artifactId,
-          updatedAt: existing.updatedAt,
-        });
-        return;
       }
+      return;
+    }
 
-      if (existing?.status === "failed" && existing.nextAttemptAt) {
-        // Back-off still active — message was re-delivered too early.
-        console.info("[CertificateArtifactGenerationService] Artifact claim skipped — backoff not elapsed", {
+    if (existing.status === "failed" && existing.nextAttemptAt) {
+      console.info(
+        "[CertificateArtifactGenerationService] Artifact claim skipped — backoff not elapsed",
+        {
           artifactId: message.artifactId,
           nextAttemptAt: existing.nextAttemptAt,
-        });
-        return;
-      }
-
-      if (!existing) {
-        // Artifact row does not exist in the database at all.
-        // This can happen when a queue message is delivered to the wrong
-        // environment (staging → production) or the artifact was deleted.
-        // Throwing lets the worker abandon/nack the message so Azure Service
-        // Bus retries it and eventually moves it to the dead-letter queue
-        // instead of silently consuming it.
-        throw new CertificateError(
-          "ARTIFACT_NOT_FOUND",
-          404,
-          `Artifact ${message.artifactId} not found in database. Possible cross-environment message or deleted artifact.`,
-          { artifactId: message.artifactId, certificateNumber: message.certificateNumber },
-        );
-      }
-
-      // Unexpected state — log for visibility but don't throw (message will complete cleanly).
-      console.warn("[CertificateArtifactGenerationService] Artifact claim failed — unexpected state", {
-        artifactId: message.artifactId,
-        status: existing.status,
-      });
+        },
+      );
       return;
     }
 
-    // Step 2: Load certificate for render data
-    const certificate = await this.certificateRepo.findByPublicNumber(
+    console.warn(
+      "[CertificateArtifactGenerationService] Artifact claim failed — unexpected state",
+      { artifactId: message.artifactId, status: existing.status },
+    );
+  }
+
+  private async tryRecoverFromStorage(
+    existing: CertificateArtifactRecord,
+    message: CertificateArtifactJobMessage,
+  ): Promise<boolean> {
+    const storageKey = buildArtifactStorageKey(
       message.certificateNumber,
+      message.templateVersion,
+      message.artifactType,
+    );
+    const metadata = await this.storage.getMetadata(
+      storageKey,
+      ARTIFACT_STORAGE_CONTAINER,
+      existing.storageProvider,
     );
 
-    if (!certificate) {
-      await this.failArtifact(message.artifactId, "CERTIFICATE_NOT_FOUND", "Certificate not found");
-      await invalidatePublicCertificateCache(message.certificateNumber);
-      return;
+    if (!metadata || metadata.byteSize <= 0) {
+      return false;
     }
 
-    // Step 3: Reject revoked certificates
+    console.info(
+      "[CertificateArtifactGenerationService] Artifact found in storage despite 'generating' status. Repairing inline.",
+      { artifactId: message.artifactId },
+    );
+
+    await this.artifactRepo.markReady({
+      artifactId: message.artifactId,
+      storageProvider: existing.storageProvider,
+      storageContainer: ARTIFACT_STORAGE_CONTAINER,
+      storageKey,
+      contentType: metadata.contentType,
+      byteSize: metadata.byteSize,
+      checksumSha256: "recovered-no-hash",
+      generatedAt: new Date(),
+    });
+
+    await invalidatePublicCertificateCache(message.certificateNumber);
+    return true;
+  }
+
+  private async loadRenderableCertificate(
+    certificateNumber: string,
+    artifactId: string,
+  ): Promise<CertificateRecord | null> {
+    const certificate =
+      await this.certificateRepo.findByPublicNumber(certificateNumber);
+
+    if (!certificate) {
+      await this.failArtifact(
+        artifactId,
+        "CERTIFICATE_NOT_FOUND",
+        "Certificate not found",
+      );
+      await invalidatePublicCertificateCache(certificateNumber);
+      return null;
+    }
+
     if (certificate.revokedAt) {
       await this.failArtifact(
-        message.artifactId,
+        artifactId,
         "CERTIFICATE_REVOKED",
         "Certificate is revoked; artifact generation skipped",
-        undefined, // no next attempt
       );
       await invalidatePublicCertificateCache(certificate.certificateNumber);
-      return;
+      return null;
     }
 
+    return certificate;
+  }
+
+  private async recordGenerationStarted(
+    certificate: CertificateRecord,
+    message: CertificateArtifactJobMessage,
+  ): Promise<void> {
     await this.eventRepo.append({
       certificateId: certificate.id,
       eventType: "certificate.artifact_generation_started",
@@ -159,96 +280,108 @@ export class CertificateArtifactGenerationService {
       },
     });
     await invalidatePublicCertificateCache(certificate.certificateNumber);
+  }
 
-    try {
-      // Step 4: Render
-      const renderOutput = await this.renderer.renderPdf({
-        certificateNumber: certificate.certificateNumber,
-        recipientName: certificate.recipientName,
-        programName: certificate.programName,
-        completionDate: new Date(certificate.completionDate),
-        issuedAt: new Date(certificate.issuedAt),
-        templateVersion: message.templateVersion as CertificateTemplateVersion,
-      });
+  private async renderAndUpload(
+    certificate: CertificateRecord,
+    message: CertificateArtifactJobMessage,
+  ): Promise<{ storageKey: string; renderOutput: CertificateArtifactOutput }> {
+    const renderOutput = await this.renderer.renderPdf({
+      certificateNumber: certificate.certificateNumber,
+      recipientName: certificate.recipientName,
+      programName: certificate.programName,
+      completionDate: new Date(certificate.completionDate),
+      issuedAt: new Date(certificate.issuedAt),
+      templateVersion: message.templateVersion as CertificateTemplateVersion,
+    });
 
-      // Step 5: Upload to storage
-      const storageKey = buildArtifactStorageKey(
-        certificate.certificateNumber,
-        message.templateVersion,
-        message.artifactType as "pdf" | "png_preview",
-      );
+    const storageKey = buildArtifactStorageKey(
+      certificate.certificateNumber,
+      message.templateVersion,
+      message.artifactType,
+    );
 
-      await this.storage.upload({
-        key: storageKey,
-        container: ARTIFACT_STORAGE_CONTAINER,
-        content: renderOutput.content,
-        contentType: renderOutput.contentType,
-      });
+    await this.storage.upload({
+      key: storageKey,
+      container: ARTIFACT_STORAGE_CONTAINER,
+      content: renderOutput.content,
+      contentType: renderOutput.contentType,
+    });
 
-      // Step 6: Mark ready
-      const durationMs = Date.now() - startedAt;
-      await this.artifactRepo.markReady({
-        artifactId: message.artifactId,
-        storageContainer: ARTIFACT_STORAGE_CONTAINER,
-        storageKey,
-        contentType: renderOutput.contentType,
-        byteSize: renderOutput.byteSize,
-        checksumSha256: renderOutput.checksumSha256,
-        generatedAt: new Date(),
-      });
+    return { storageKey, renderOutput };
+  }
 
-      await this.eventRepo.append({
-        certificateId: certificate.id,
-        eventType: "certificate.artifact_ready",
-        metadata: {
-          artifactId: message.artifactId,
-          durationMs,
-          storageKey,
-          byteSize: renderOutput.byteSize,
-        },
-      });
-      await invalidatePublicCertificateCache(certificate.certificateNumber);
+  private async recordGenerationSuccess(
+    certificate: CertificateRecord,
+    message: CertificateArtifactJobMessage,
+    storageKey: string,
+    renderOutput: CertificateArtifactOutput,
+    durationMs: number,
+  ): Promise<void> {
+    await this.artifactRepo.markReady({
+      artifactId: message.artifactId,
+      storageProvider: this.storage.primaryProvider,
+      storageContainer: ARTIFACT_STORAGE_CONTAINER,
+      storageKey,
+      contentType: renderOutput.contentType,
+      byteSize: renderOutput.byteSize,
+      checksumSha256: renderOutput.checksumSha256,
+      generatedAt: new Date(),
+    });
 
-      console.info("[CertificateArtifactGenerationService] Artifact ready", {
+    await this.eventRepo.append({
+      certificateId: certificate.id,
+      eventType: "certificate.artifact_ready",
+      metadata: {
         artifactId: message.artifactId,
         durationMs,
-      });
-    } catch (error) {
-      const errMsg = error instanceof Error ? error.message : String(error);
-      const durationMs = Date.now() - startedAt;
+        storageKey,
+        byteSize: renderOutput.byteSize,
+      },
+    });
+    await invalidatePublicCertificateCache(certificate.certificateNumber);
 
-      // Exponential backoff for next attempt
-      const attempts = (claimed.attempts ?? 0);
-      const backoffMs = Math.min(Math.pow(2, attempts) * 30_000, 600_000); // max 10 min
-      const nextAttemptAt = new Date(Date.now() + backoffMs);
+    console.info("[CertificateArtifactGenerationService] Artifact ready", {
+      artifactId: message.artifactId,
+      durationMs,
+    });
+  }
 
-      await this.failArtifact(
-        message.artifactId,
-        "RENDER_FAILED",
-        errMsg,
-        attempts < 5 ? nextAttemptAt : undefined,
-      );
+  private async recordGenerationFailure(
+    certificate: CertificateRecord,
+    message: CertificateArtifactJobMessage,
+    attempts: number,
+    durationMs: number,
+    error: unknown,
+  ): Promise<never> {
+    const errMsg = error instanceof Error ? error.message : String(error);
+    const nextAttemptAt = computeNextAttemptAt(attempts);
 
-      await this.eventRepo.append({
-        certificateId: certificate.id,
-        eventType: "certificate.artifact_failed",
-        metadata: {
-          artifactId: message.artifactId,
-          error: errMsg,
-          durationMs,
-          attempts: attempts + 1,
-        },
-      });
-      await invalidatePublicCertificateCache(certificate.certificateNumber);
+    await this.failArtifact(
+      message.artifactId,
+      "RENDER_FAILED",
+      errMsg,
+      nextAttemptAt,
+    );
 
-      // Re-throw so the worker can abandon/nack the Service Bus message
-      throw new CertificateError(
-        "RENDER_FAILED",
-        500,
-        `Artifact generation failed: ${errMsg}`,
-        { artifactId: message.artifactId },
-      );
-    }
+    await this.eventRepo.append({
+      certificateId: certificate.id,
+      eventType: "certificate.artifact_failed",
+      metadata: {
+        artifactId: message.artifactId,
+        error: errMsg,
+        durationMs,
+        attempts: attempts + 1,
+      },
+    });
+    await invalidatePublicCertificateCache(certificate.certificateNumber);
+
+    throw new CertificateError(
+      "RENDER_FAILED",
+      500,
+      `Artifact generation failed: ${errMsg}`,
+      { artifactId: message.artifactId },
+    );
   }
 
   private async failArtifact(
@@ -265,7 +398,7 @@ export class CertificateArtifactGenerationService {
         nextAttemptAt,
       });
     } catch {
-      // Best-effort — don't swallow the original error
+      // Best-effort — preserve original error
     }
   }
 }
