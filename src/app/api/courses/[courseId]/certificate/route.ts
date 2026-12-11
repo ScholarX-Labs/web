@@ -5,6 +5,7 @@ import { createCertificateDomain } from "@/domain/certificates/factory/certifica
 import { createCourseProgressDomain } from "@/domain/courses";
 import { createNextCourseDomain } from "@/domain/courses";
 import { isCertificateError } from "@/domain/certificates/domain/certificate-errors";
+import { scheduleCertificateGeneration } from "@/lib/certificates/certificate-generation-runner";
 
 export const dynamic = "force-dynamic";
 
@@ -118,6 +119,8 @@ export async function POST(request: NextRequest, context: RouteContext) {
         : "live",
       ruleVersion: progress.ruleVersion ?? "course_completion_v1",
     });
+
+    scheduleCertificateGeneration(result);
 
     return NextResponse.json(
       {
