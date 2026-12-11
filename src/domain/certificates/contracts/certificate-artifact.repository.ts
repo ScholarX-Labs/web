@@ -45,6 +45,7 @@ export interface MarkGeneratingInput {
 
 export interface MarkReadyInput {
   artifactId: string;
+  storageProvider?: StorageProvider;
   storageContainer: string;
   storageKey: string;
   contentType: string;
