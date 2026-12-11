@@ -14,8 +14,10 @@ import {
   Instagram,
   Facebook,
   Linkedin,
+  MessageCircle,
   ChevronRight,
 } from "lucide-react";
+import { SITE_CONTENT } from "@/config/site-content";
 import { ROUTES } from "@/lib/routes";
 import { cn } from "@/lib/utils";
 import { Link } from "@/lib/i18n/navigation";
@@ -34,43 +36,6 @@ type FooterSection = {
   links: FooterLink[];
 };
 
-const MagneticButton = ({
-  children,
-  className,
-}: {
-  children: React.ReactNode;
-  className?: string;
-}) => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = React.useState({ x: 0, y: 0 });
-
-  const handleMouseMove = (e: React.MouseEvent) => {
-    const { clientX, clientY } = e;
-    const { width, height, left, top } = ref.current!.getBoundingClientRect();
-    const x = clientX - (left + width / 2);
-    const y = clientY - (top + height / 2);
-    // Optimized 200ms feel via spring
-    setPosition({ x: x * 0.2, y: y * 0.2 });
-  };
-
-  const handleMouseLeave = () => {
-    setPosition({ x: 0, y: 0 });
-  };
-
-  return (
-    <motion.div
-      ref={ref}
-      onMouseMove={handleMouseMove}
-      onMouseLeave={handleMouseLeave}
-      animate={{ x: position.x, y: position.y }}
-      transition={{ type: "spring", stiffness: 200, damping: 20, mass: 0.1 }}
-      className={cn("cursor-pointer", className)}
-    >
-      {children}
-    </motion.div>
-  );
-};
-
 const Footer = () => {
   const containerRef = useRef<HTMLElement>(null);
   const [copiedText, setCopiedText] = React.useState<string | null>(null);
@@ -83,31 +48,49 @@ const Footer = () => {
       title: t("footer.platform"),
       links: [
         { name: t("nav.home"), href: ROUTES.HOME },
-        { name: t("nav.about"), href: ROUTES.ABOUT },
-        { name: t("nav.services"), href: ROUTES.SERVICES },
+        { name: t("nav.opportunities"), href: ROUTES.OPPORTUNITIES },
+        { name: t("nav.aiSearch"), href: ROUTES.AI_SEARCH },
         { name: t("nav.courses"), href: ROUTES.COURSES },
       ],
     },
     {
-      id: "support",
-      title: t("footer.support"),
+      id: "programs",
+      title: t("footer.programs"),
       links: [
-        { name: t("footer.helpCenter"), href: "#" },
-        { name: t("footer.termsOfService"), href: "#" },
-        { name: t("footer.privacyPolicy"), href: "#" },
-        { name: t("footer.cookiePolicy"), href: "#" },
+        { name: t("nav.bootcamp"), href: ROUTES.BOOTCAMP },
+        { name: t("nav.summit"), href: ROUTES.SUMMIT },
+        { name: t("nav.about"), href: ROUTES.ABOUT },
+        { name: t("nav.contact"), href: ROUTES.CONTACT },
       ],
     },
+    ...(SITE_CONTENT.featureFlags.showLegalLinks
+      ? [
+          {
+            id: "support",
+            title: t("footer.support"),
+            links: [
+              { name: t("footer.helpCenter"), href: ROUTES.CONTACT },
+              { name: t("footer.termsOfService"), href: "/terms" },
+              { name: t("footer.privacyPolicy"), href: "/privacy" },
+              { name: t("footer.cookiePolicy"), href: "/cookies" },
+            ],
+          },
+        ]
+      : []),
     {
       id: "contact",
       title: t("footer.contact"),
       links: [
         {
-          name: "scholarx.eg@gmail.com",
-          href: "mailto:scholarx.eg@gmail.com",
+          name: SITE_CONTENT.contactInfo.email,
+          href: `mailto:${SITE_CONTENT.contactInfo.email}`,
           icon: Mail,
         },
-        { name: "+(20) 1012072516", href: "tel:+(20) 1012072516", icon: Phone },
+        {
+          name: SITE_CONTENT.contactInfo.phoneDisplay,
+          href: SITE_CONTENT.contactInfo.phoneHref,
+          icon: Phone,
+        },
       ],
     },
   ];
@@ -116,25 +99,36 @@ const Footer = () => {
     {
       name: t("footer.socialLinkedIn"),
       icon: Linkedin,
-      href: "https://www.linkedin.com/company/scholarx0",
+      href: SITE_CONTENT.socialLinks.linkedin,
       hoverColor: "hover:bg-blue-500 dark:hover:bg-blue-500",
       whiteOnHover: true,
     },
     {
       name: t("footer.socialFacebook"),
       icon: Facebook,
-      href: "https://www.facebook.com/ScholarX.eg/",
+      href: SITE_CONTENT.socialLinks.facebook,
       hoverColor: "hover:bg-blue-700 dark:hover:bg-blue-600",
       whiteOnHover: true,
     },
     {
       name: t("footer.socialInstagram"),
       icon: Instagram,
-      href: "https://www.instagram.com/scholarx.eg/",
+      href: SITE_CONTENT.socialLinks.instagram,
       hoverColor:
         "hover:bg-gradient-to-br hover:from-purple-500 hover:via-pink-500 hover:to-orange-400 dark:hover:from-purple-400 dark:hover:via-pink-400 dark:hover:to-orange-300",
       isGradient: true,
     },
+    ...(SITE_CONTENT.socialLinks.whatsappChannel
+      ? [
+          {
+            name: t("footer.socialWhatsApp"),
+            icon: MessageCircle,
+            href: SITE_CONTENT.socialLinks.whatsappChannel,
+            hoverColor: "hover:bg-emerald-600 dark:hover:bg-emerald-500",
+            whiteOnHover: true,
+          },
+        ]
+      : []),
   ];
 
   useEffect(() => {
@@ -203,11 +197,11 @@ const Footer = () => {
               }}
               className="text-3xl md:text-4xl font-bold tracking-tight"
             >
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-purple-600 to-cyan-600 dark:from-blue-400 dark:via-purple-400 dark:to-cyan-400">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#1a2b49] via-[#3399cc] to-[#2980b3] dark:from-sky-300 dark:via-[#3399cc] dark:to-cyan-300">
                 {t("footer.unlockLineOne")}
               </span>
               <br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-cyan-600 via-blue-600 to-purple-600 dark:from-cyan-400 dark:via-blue-400 dark:to-purple-400">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#2980b3] via-[#3399cc] to-[#1a2b49] dark:from-cyan-300 dark:via-[#3399cc] dark:to-sky-300">
                 {t("footer.unlockLineTwo")}
               </span>
             </motion.h2>
@@ -248,29 +242,28 @@ const Footer = () => {
             </motion.div>
             <div className="flex gap-2.5 justify-center">
               {socialLinks.map((social) => (
-                <MagneticButton key={social.name}>
-                  <a
-                    href={social.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cn(
-                      "flex items-center justify-center w-12 h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 transition-all duration-300 shadow-sm hover:scale-110 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900",
-                      social.isGradient
-                        ? "hover:bg-gradient-to-br hover:from-purple-500 hover:via-pink-500 hover:to-orange-400 dark:hover:from-purple-400 dark:hover:via-pink-400 dark:hover:to-orange-300 hover:border-transparent hover:text-white dark:hover:text-white"
-                        : social.hoverColor,
-                      social.whiteOnHover
-                        ? "hover:text-white"
-                        : "hover:text-white dark:hover:text-white",
-                    )}
-                    aria-label={social.name}
-                  >
-                    <social.icon
-                      size={22}
-                      strokeWidth={1.5}
-                      className={social.whiteOnHover ? "fill-current" : ""}
-                    />
-                  </a>
-                </MagneticButton>
+                <a
+                  key={social.name}
+                  href={social.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(
+                    "sx-btn flex items-center justify-center w-12 h-12 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900",
+                    social.isGradient
+                      ? "hover:bg-gradient-to-br hover:from-purple-500 hover:via-pink-500 hover:to-orange-400 dark:hover:from-purple-400 dark:hover:via-pink-400 dark:hover:to-orange-300 hover:border-transparent hover:text-white dark:hover:text-white"
+                      : social.hoverColor,
+                    social.whiteOnHover
+                      ? "hover:text-white"
+                      : "hover:text-white dark:hover:text-white",
+                  )}
+                  aria-label={social.name}
+                >
+                  <social.icon
+                    size={22}
+                    strokeWidth={1.5}
+                    className={social.whiteOnHover ? "fill-current" : ""}
+                  />
+                </a>
               ))}
             </div>
           </div>
@@ -305,7 +298,7 @@ const Footer = () => {
                           >
                             <ChevronRight
                               size={16}
-                              className="text-blue-500 dark:text-blue-400 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors duration-200"
+                              className="text-blue-500 dark:text-blue-400 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors duration-200 rtl:rotate-180"
                             />
                           </motion.div>
                         </Link>
@@ -329,89 +322,63 @@ const Footer = () => {
                   <ul className="space-y-2.5">
                     {section.links.map((link) => (
                       <li key={link.name}>
-                        <motion.div
-                          whileHover={{ scale: 1.05, y: -2 }}
-                          transition={{
-                            type: "spring",
-                            stiffness: 300,
-                            damping: 20,
-                          }}
+                        <button
+                          onClick={() =>
+                            handleCopyContact(
+                              link.href.replace(/^(mailto:|tel:)/, ""),
+                              link.href.includes("@") ? "email" : "phone",
+                              link.href,
+                            )
+                          }
+                          className="sx-btn w-full text-center group flex items-center justify-center gap-2 sm:gap-3 px-3 py-2.5 sm:px-4 sm:py-3 rounded-lg bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/40 dark:to-cyan-950/40 border border-blue-200 dark:border-blue-800/60 text-zinc-600 dark:text-zinc-400 hover:from-blue-100 hover:to-cyan-100 dark:hover:from-blue-900/50 dark:hover:to-cyan-900/50 hover:border-blue-400 dark:hover:border-blue-600 hover:text-blue-700 dark:hover:text-blue-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 shadow-sm hover:shadow-md hover:shadow-blue-500/20 dark:hover:shadow-blue-500/10"
                         >
-                          <button
-                            onClick={() =>
-                              handleCopyContact(
-                                link.href.replace(/^(mailto:|tel:)/, ""),
-                                link.href.includes("@") ? "email" : "phone",
-                                link.href,
-                              )
-                            }
-                            className="w-full text-center group flex items-center justify-center gap-2 sm:gap-3 px-3 py-2.5 sm:px-4 sm:py-3 rounded-lg bg-gradient-to-br from-blue-50 to-cyan-50 dark:from-blue-950/40 dark:to-cyan-950/40 border border-blue-200 dark:border-blue-800/60 text-zinc-600 dark:text-zinc-400 hover:from-blue-100 hover:to-cyan-100 dark:hover:from-blue-900/50 dark:hover:to-cyan-900/50 hover:border-blue-400 dark:hover:border-blue-600 hover:text-blue-700 dark:hover:text-blue-300 transition-all duration-300 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 dark:focus-visible:ring-offset-zinc-900 shadow-sm hover:shadow-md hover:shadow-blue-500/20 dark:hover:shadow-blue-500/10 hover:-translate-y-0.5"
-                          >
-                            {link.icon && (
-                              <motion.div
-                                whileHover={{ rotate: 12, scale: 1.15 }}
-                                transition={{
-                                  type: "spring",
-                                  stiffness: 400,
-                                  damping: 15,
-                                }}
-                              >
-                                {copiedText ===
-                                (link.href.includes("@")
-                                  ? "email"
-                                  : "phone") ? (
-                                  <motion.div
-                                    key="checkmark"
-                                    initial={{ scale: 0, rotate: -180 }}
-                                    animate={{ scale: 1, rotate: 0 }}
-                                    transition={{
-                                      type: "spring",
-                                      stiffness: 500,
-                                      damping: 25,
-                                    }}
-                                  >
-                                    <div className="text-green-500 dark:text-green-400 flex-shrink-0">
-                                      <svg
-                                        width="20"
-                                        height="20"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="currentColor"
-                                        strokeWidth="2"
-                                      >
-                                        <polyline points="20 6 9 17 4 12" />
-                                      </svg>
-                                    </div>
-                                  </motion.div>
-                                ) : (
-                                  <link.icon
-                                    size={20}
-                                    className="text-blue-500 dark:text-blue-400 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors duration-200 flex-shrink-0"
-                                  />
-                                )}
-                              </motion.div>
-                            )}
-                            <div className="flex flex-col gap-0.5 min-w-0 items-center text-center">
-                              <span className="text-sm font-semibold tracking-tight truncate">
-                                {link.name}
-                              </span>
+                          {link.icon && (
+                            <span className="flex-shrink-0">
                               {copiedText ===
-                                (link.href.includes("@")
-                                  ? "email"
-                                  : "phone") && (
-                                <motion.span
-                                  key="copied-text"
-                                  initial={{ opacity: 0, y: -2 }}
-                                  animate={{ opacity: 1, y: 0 }}
-                                  exit={{ opacity: 0, y: -2 }}
-                                  className="text-xs font-medium text-green-600 dark:text-green-400"
-                                >
-                                  {t("footer.copied")}
-                                </motion.span>
+                              (link.href.includes("@")
+                                ? "email"
+                                : "phone") ? (
+                                <span className="text-green-500 dark:text-green-400 flex-shrink-0">
+                                  <svg
+                                    width="20"
+                                    height="20"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    aria-hidden="true"
+                                  >
+                                    <polyline points="20 6 9 17 4 12" />
+                                  </svg>
+                                </span>
+                              ) : (
+                                <link.icon
+                                  size={20}
+                                  className="text-blue-500 dark:text-blue-400 group-hover:text-blue-600 dark:group-hover:text-blue-300 transition-colors duration-200 flex-shrink-0"
+                                />
                               )}
-                            </div>
-                          </button>
-                        </motion.div>
+                            </span>
+                          )}
+                          <div className="flex flex-col gap-0.5 min-w-0 items-center text-center">
+                            <span className="text-sm font-semibold tracking-tight truncate">
+                              {link.name}
+                            </span>
+                            {copiedText ===
+                              (link.href.includes("@")
+                                ? "email"
+                                : "phone") && (
+                              <motion.span
+                                key="copied-text"
+                                initial={{ opacity: 0, y: -2 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={{ opacity: 0, y: -2 }}
+                                className="text-xs font-medium text-green-600 dark:text-green-400"
+                              >
+                                {t("footer.copied")}
+                              </motion.span>
+                            )}
+                          </div>
+                        </button>
                       </li>
                     ))}
                   </ul>
@@ -463,7 +430,7 @@ const Footer = () => {
             </motion.div>
           </div>
 
-          <div className="flex items-center gap-6 ml-auto">
+          <div className="flex items-center gap-6 ms-auto">
             <div className="relative group">
               <div className="flex items-center p-1 bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-inner opacity-50 cursor-not-allowed">
                 <button
