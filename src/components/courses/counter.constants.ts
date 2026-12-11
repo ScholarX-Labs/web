@@ -15,3 +15,15 @@ export const COUNTER_ANIMATION = {
   ACTIVITY_BADGE_ENTRANCE_MS: 200,         // Tier 2
   ACTIVITY_BADGE_EXIT_MS: 300,             // Tier 2
 } as const;
+
+export const STUDENT_COUNT_DISPLAY_THRESHOLD = 500;
+
+export function isBelowStudentCountThreshold(
+  count: number | null | undefined,
+): boolean {
+  return (
+    count !== null &&
+    count !== undefined &&
+    count < STUDENT_COUNT_DISPLAY_THRESHOLD
+  );
+}
