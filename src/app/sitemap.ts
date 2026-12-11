@@ -1,13 +1,10 @@
 import { getLocalizedPublicEntries } from "@/lib/i18n/route-inventory";
 import { buildLocalizedPath } from "@/lib/i18n/metadata";
 import { SUPPORTED_LOCALES } from "@/lib/i18n/locales";
-
-function getBaseUrl() {
-  return process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "";
-}
+import { getSiteUrl } from "@/lib/site-url";
 
 export default function sitemap() {
-  const baseUrl = getBaseUrl();
+  const baseUrl = getSiteUrl();
 
   return getLocalizedPublicEntries()
     .filter((entry) => !entry.englishPath.includes("["))
