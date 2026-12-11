@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { searchScholarships } from "@/lib/ai-search/api";
+import { AI_SEARCH_MAX_QUERY_LENGTH } from "@/lib/ai-search/utils";
 import { checkPublicOpportunitySearchLimit } from "@/lib/rate-limiter";
 import { getClientIpFromHeaders } from "@/lib/request-ip";
 import { trackServerEvent } from "@/lib/executive/analytics/server";
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest) {
     );
   }
 
-  if (query.length > 100) {
+  if (query.length > AI_SEARCH_MAX_QUERY_LENGTH) {
     return NextResponse.json(
       { error: "Search query is too long" },
       { status: 400 },
