@@ -1,7 +1,9 @@
 "use client";
 
+import { Suspense } from "react";
+import Image from "next/image";
 import { Zap, Sparkles } from "lucide-react";
-import Link from "next/link";
+import { Link } from "@/lib/i18n/navigation";
 import { ROUTES } from "@/lib/routes";
 import { motion } from "framer-motion";
 import OpportunitiesSearchInput from "./OpportunitiesSearchInput";
@@ -14,73 +16,98 @@ export default function OpportunitiesHero() {
     <section
       role="region"
       aria-label={t("hero.ariaLabel")}
-      className="relative min-h-[45vh] flex flex-col overflow-hidden"
+      className="relative flex min-h-[45vh] flex-col overflow-hidden bg-slate-950"
     >
-      {/* Background with Parallax-like overlay */}
-      <motion.div 
-        initial={{ scale: 1.1 }}
-        animate={{ scale: 1.05 }}
-        transition={{ duration: 10, repeat: Infinity, repeatType: "reverse", ease: "linear" }}
-        className="absolute inset-0 bg-cover bg-center"
-        style={{
-          backgroundImage: "url('/opportunities-hero-bg.jpg')",
-          backgroundPosition: "50% 40%",
-        }}
+      {/* Settled once on load — no continuous background loop */}
+      <motion.div
+        initial={{ scale: 1.05 }}
+        animate={{ scale: 1 }}
+        transition={{ duration: 1.0, ease: [0.22, 1, 0.36, 1] }}
+        className="absolute inset-0"
+      >
+        <Image
+          src="/opportunities-hero-bg.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[50%_40%]"
+        />
+      </motion.div>
+      <div
+        className="absolute inset-0 bg-gradient-to-b from-slate-950/75 via-slate-950/50 to-slate-950/35"
+        aria-hidden="true"
       />
-      <div className="absolute inset-0 bg-gradient-to-b from-black/70 via-black/40 to-black/20 dark:from-black/80 dark:via-black/50 dark:to-slate-950/20" aria-hidden="true" />
-      
-      <div className="relative z-10 w-full flex-1 container mx-auto px-6 sm:px-8 lg:px-12 flex flex-col justify-center items-center text-center md:items-start md:text-start pt-16 pb-16">
-        <div className="space-y-6 max-w-4xl w-full">
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+
+      <div className="container relative z-10 mx-auto flex w-full flex-1 flex-col items-center justify-center px-6 py-14 text-center sm:px-8 md:items-start md:text-start lg:px-12 lg:py-16">
+        <div className="w-full max-w-4xl space-y-5">
+          <motion.div
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="space-y-2"
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="space-y-3"
           >
-            <span className="inline-block px-4 py-1.5 bg-blue-500/20 backdrop-blur-md border border-blue-400/30 rounded-full text-blue-100 text-xs font-bold uppercase tracking-widest">
+            <span className="inline-block rounded-full border border-sky-300/35 bg-sky-400/15 px-4 py-1.5 text-xs font-bold uppercase tracking-widest text-sky-100 backdrop-blur-md">
               {t("hero.badge")}
             </span>
-            <h1 className="text-5xl md:text-7xl font-black text-white leading-tight tracking-tighter">
+            <h1 className="font-display text-4xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl">
               {t.rich("hero.title", {
                 highlight: (chunks) => (
-                  <span className="text-[#55AAD4]">{chunks}</span>
+                  <span className="text-[#7CC8EC]">{chunks}</span>
                 ),
               })}
             </h1>
           </motion.div>
-          
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }}
+
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.1 }}
-            className="text-xl md:text-2xl text-white/90 max-w-2xl font-medium leading-relaxed"
+            transition={{
+              duration: 0.5,
+              delay: 0.08,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="max-w-2xl text-lg font-medium leading-relaxed text-white/90 md:text-xl"
           >
             {t("hero.description")}
           </motion.p>
 
-          <OpportunitiesSearchInput />
+          <Suspense
+            fallback={
+              <div className="my-6 h-14 w-full max-w-2xl rounded-full bg-white/15 backdrop-blur-md" />
+            }
+          >
+            <OpportunitiesSearchInput />
+          </Suspense>
 
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="flex flex-wrap items-center gap-4 pt-4"
+            transition={{
+              duration: 0.5,
+              delay: 0.16,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+            className="flex flex-wrap items-center justify-center gap-4 pt-2 md:justify-start"
           >
             <Link
               href={ROUTES.AI_SEARCH}
-              className="group flex items-center gap-2 px-6 py-3 bg-white/10 hover:bg-white/20 backdrop-blur-xl border border-white/30 hover:border-white/50 cursor-pointer rounded-2xl text-sm font-bold text-white transition-all duration-300 hover:shadow-[0_0_40px_rgba(255,255,255,0.15)] shadow-lg"
+              className="sx-btn group inline-flex min-h-11 items-center gap-2.5 rounded-2xl border border-white/30 bg-white/12 px-5 py-2.5 text-sm font-bold text-white shadow-lg backdrop-blur-xl transition-colors hover:border-white/50 hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80"
             >
-              <div className="p-1 bg-yellow-400 rounded-lg group-hover:rotate-12 transition-transform shadow-[0_0_15px_rgba(250,204,21,0.4)]">
-                <Zap size={16} fill="currentColor" className="text-slate-900" />
-              </div>
+              <span className="rounded-lg bg-amber-400 p-1 text-slate-950 shadow-sm">
+                <Zap size={16} fill="currentColor" aria-hidden="true" />
+              </span>
               <span>{t("hero.aiSearch")}</span>
             </Link>
-            <div className="hidden sm:flex items-center gap-2.5 text-white font-bold drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
-              <div className="relative">
-                <Sparkles size={18} className="text-blue-300 animate-pulse relative z-10" />
-                <div className="absolute inset-0 bg-blue-400/40 blur-md animate-pulse" />
-              </div>
-              <span className="text-sm tracking-tight">{t("hero.poweredBy")}</span>
+            <div className="hidden items-center gap-2 text-white/90 sm:flex">
+              <Sparkles
+                size={16}
+                className="text-sky-300"
+                aria-hidden="true"
+              />
+              <span className="text-sm font-semibold tracking-tight">
+                {t("hero.poweredBy")}
+              </span>
             </div>
           </motion.div>
         </div>
