@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 
 interface LessonData {
   id: string;
@@ -33,13 +34,15 @@ import {
   CheckCircle2,
   X,
   Zap,
-  ArrowRight
+  ArrowRight,
+  FolderOpen
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 
 interface LessonEditorProps {
+  courseId?: string;
   lesson: LessonData | null;
   isOpen: boolean;
   onClose: () => void;
@@ -69,7 +72,7 @@ const itemVariants = {
   }
 } as const;
 
-export function LessonEditor({ lesson, isOpen, onClose }: LessonEditorProps) {
+export function LessonEditor({ courseId, lesson, isOpen, onClose }: LessonEditorProps) {
   const updateLesson = useUpdateLesson();
   const [formData, setFormData] = useState({
     title: "",
@@ -215,6 +218,17 @@ export function LessonEditor({ lesson, isOpen, onClose }: LessonEditorProps) {
               </p>
               <span className="h-[1px] w-8 bg-slate-200 dark:bg-zinc-800" />
             </div>
+            {courseId && (
+              <Link
+                href={`/admin/courses/${courseId}/lessons/${lesson.id}?tab=resources`}
+                onClick={onClose}
+                className="mt-4 inline-flex items-center gap-2 rounded-full border border-blue-500/20 bg-blue-500/10 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.15em] text-blue-600 transition-colors hover:bg-blue-500/15 dark:text-blue-400"
+              >
+                <FolderOpen className="size-3.5" aria-hidden="true" />
+                <span>Manage Resources</span>
+                <ArrowRight className="size-3.5" aria-hidden="true" />
+              </Link>
+            )}
           </motion.header>
 
           <motion.div 
