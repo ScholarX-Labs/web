@@ -1,57 +1,40 @@
-import type { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
-import HeroWrapper from "@/components/home/hero-wrapper";
-import FeaturesSection from "@/components/home/features-section";
-import ServicesSection from "@/components/home/services-section";
-import ImpactSection from "@/components/home/impact-section";
+import { evaluate } from "flags/next";
+import { getLocale, getTranslations } from "next-intl/server";
+import { generateLocalizedMetadata } from "@/lib/i18n/metadata";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locales";
+import { ROUTES } from "@/lib/routes";
+import { homepageVersionFlag, v3StudentStoriesFlag } from "@/flags";
+import { HomePageView } from "@/components/home/home-page-view";
 
-export const revalidate = 86400;
-export const dynamic = "force-static";
+export async function generateMetadata() {
+  const requestedLocale = await getLocale().catch(() => DEFAULT_LOCALE);
+  const locale: Locale = isLocale(requestedLocale)
+    ? requestedLocale
+    : DEFAULT_LOCALE;
+  const t = await getTranslations({ locale, namespace: "home" });
 
-export const metadata: Metadata = {
-  title: "ScholarX — Premium Learning Platform",
-  description:
-    "Discover world-class courses crafted by industry experts. Join thousands of learners on ScholarX.",
-  openGraph: {
-    title: "ScholarX — Premium Learning Platform",
-    description: "Discover world-class courses crafted by industry experts.",
-    type: "website",
-  },
-};
-
+  return generateLocalizedMetadata({
+    locale,
+    title: t("meta.title"),
+    description: t("meta.description"),
+    pathname: ROUTES.HOME,
+  });
+}
 
 export default async function HomePage() {
-  const t = await getTranslations("home");
+  const [requestedLocale, [version, showStudentStories]] = await Promise.all([
+    getLocale().catch(() => DEFAULT_LOCALE),
+    evaluate([homepageVersionFlag, v3StudentStoriesFlag]),
+  ]);
+  const locale: Locale = isLocale(requestedLocale)
+    ? requestedLocale
+    : DEFAULT_LOCALE;
+
   return (
-    <main className="relative w-full overflow-x-hidden">
-      {/* Hero Section */}
-      <HeroWrapper />
-
-      {/* Features Section */}
-      <FeaturesSection />
-
-      {/* Why Choose ScholarX Section */}
-      <ServicesSection
-        title={t("whyChoose.title")}
-        highlight={t("whyChoose.highlight")}
-        description={t("whyChoose.description")}
-        servicesKey="whyChoose"
-        theme="light"
-        watermarkImage="/ScholarX-Logo-Icon-Blue_ScholarX.svg"
-      />
-
-      {/* Who We Help Section */}
-      <ServicesSection
-        title={t("whoWeHelp.title")}
-        highlight={t("whoWeHelp.highlight")}
-        description={t("whoWeHelp.description")}
-        servicesKey="whoWeHelp"
-        theme="white"
-        watermarkImage="/ScholarX-Logo-Icon-Blue_ScholarX.svg"
-      />
-
-      {/* Impact Section */}
-      <ImpactSection watermarkImage="/ScholarX-Logo-Icon-Blue_ScholarX.svg" />
-    </main>
+    <HomePageView
+      locale={locale}
+      version={version}
+      showStudentStories={showStudentStories}
+    />
   );
 }
