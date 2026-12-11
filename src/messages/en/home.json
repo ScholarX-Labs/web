@@ -1,84 +1,259 @@
 {
   "meta": {
-    "title": "ScholarX - Premium Learning Platform",
-    "description": "Discover world-class courses, scholarships, and guided learning journeys."
+    "title": "ScholarX: Discover. Prepare. Achieve.",
+    "description": "ScholarX helps students discover global opportunities, prepare stronger applications, and turn their ambition into real opportunities."
   },
   "hero": {
-    "badge": "Verified & Premium Academic Standards",
-    "title": "Empowering Youth",
-    "subtitle": "Changing",
-    "highlight": "Lives.",
-    "description": "ScholarX helps students and young professionals unlock global opportunities",
-    "primaryCta": "Get Started",
-    "secondaryCta": "Explore Courses",
-    "studentsCountLabel": "students supported worldwide",
-    "partnersCountLabel": "verified partner institutions",
-    "expertTitle": "Expert-Led Courses",
-    "expertDescription": "Master new skills with industry leaders"
-  },
-  "features": {
-    "title": "Welcome to",
-    "highlight": "ScholarX",
-    "description": "ScholarX is dedicated to empowering students through education, mentorship, and community support. We believe in breaking down barriers and creating opportunities for ambitious learners worldwide",
-    "cta": "Take the First Step Today!",
-    "imageAlt": "ScholarX Education",
-    "items": {
-      "training": "Development Training Program",
-      "community": "Community Support",
-      "resources": "Resource Library"
+    "eyebrow": "Global Opportunities Platform",
+    "title": "Discover. Prepare. Achieve.",
+    "subtitle": "Your next global opportunity starts here.",
+    "description": "ScholarX helps students discover global opportunities, prepare stronger applications, and turn their ambition into real opportunities.",
+    "primaryCta": "Explore Opportunities",
+    "secondaryCta": "Start with AI Search",
+    "imageAlt": "Ambitious graduate student smiling with confidence alongside ScholarX opportunity matching",
+    "metricsStrip": {
+      "studentsReached": "Students reached",
+      "governorates": "Governorates",
+      "ambassadors": "Ambassadors"
     }
   },
-  "whyChoose": {
-    "title": "Why Choose",
-    "highlight": "ScholarX?",
-    "description": "We're dedicated to making education accessible and providing the resources students need to succeed globally.",
-    "items": {
-      "scholarship": {
-        "title": "Scholarship Research",
-        "description": "Access curated local and international scholarships"
+  "whatIs": {
+    "eyebrow": "What is ScholarX?",
+    "title": "Global opportunities shouldn't depend on where you come from.",
+    "paragraph1": "ScholarX is a platform built to help students access scholarships and global opportunities — and give them the knowledge, skills, and support to pursue them.",
+    "paragraph2": "From discovering the right opportunity to preparing a strong application, we help students take the next step with more clarity and confidence.",
+    "imageAlt": "ScholarX students collaborating during an opportunity preparation workshop",
+    "pillars": {
+      "discover": {
+        "title": "Discover.",
+        "body": "Find opportunities that match your goals, background, and interests."
       },
-      "mentorship": {
-        "title": "Mentorship",
-        "description": "Connect with experienced mentors in your field"
+      "prepare": {
+        "title": "Prepare.",
+        "body": "Build the skills, profile, and applications needed to compete."
       },
-      "opportunities": {
-        "title": "Opportunities",
-        "description": "Discover global learning and career opportunities"
+      "achieve": {
+        "title": "Achieve.",
+        "body": "Take your next step toward scholarships, exchanges, fellowships, and international opportunities."
       }
     }
   },
-  "whoWeHelp": {
-    "title": "Who We",
-    "highlight": "Help?",
-    "description": "We support students at every stage of their educational journey, providing tailored resources for their specific needs.",
-    "items": {
-      "highschool": {
-        "title": "High School Students",
-        "description": "Discover scholarships and prepare for university applications early."
+  "discover": {
+    "eyebrow": "Discover Opportunities",
+    "title": "Find opportunities worth pursuing.",
+    "subtitle": "Scholarships are only one part of the global opportunity landscape.",
+    "description": "Explore scholarships, fellowships, exchanges, Erasmus+, European Solidarity Corps, and other opportunities through ScholarX.",
+    "filterChipLabels": {
+      "scholarships": "Scholarships",
+      "fellowships": "Fellowships",
+      "erasmus": "Erasmus+",
+      "exchanges": "Exchanges"
+    },
+    "cards": {
+      "database": {
+        "title": "ScholarX Opportunities",
+        "body": "Browse our opportunity database using filters that help you find what fits you.",
+        "cta": "Explore Opportunities"
       },
-      "university": {
-        "title": "University Students",
-        "description": "Access mentorship, internships, and study-abroad opportunities."
-      },
-      "graduates": {
-        "title": "Recent Graduates",
-        "description": "Find career guidance, advanced degrees, and professional development."
+      "aiSearch": {
+        "title": "ScholarX AI Search",
+        "body": "Not sure where to start? Tell ScholarX about yourself, your interests, and what you're looking for — and use AI-powered search to discover relevant opportunities.",
+        "promptSample": "Pharmacy student looking for fully funded exchanges in Europe",
+        "cta": "Try AI Search"
       }
     }
+  },
+  "prepare": {
+    "eyebrow": "Prepare for Your Next Opportunity",
+    "title": "Finding an opportunity is only the beginning.",
+    "subtitle": "A great opportunity still requires a strong application.",
+    "description": "ScholarX helps students build the skills and knowledge they need to pursue global opportunities with confidence.",
+    "imageAlt": "Students preparing competitive scholarship applications and essays together",
+    "cards": {
+      "bootcamp": {
+        "title": "Scholarship Bootcamp",
+        "body": "A structured program designed to help students understand the scholarship journey, build stronger profiles, and prepare competitive applications.",
+        "cta": "Explore the Bootcamp"
+      },
+      "workshops": {
+        "title": "Workshops & Learning",
+        "body": "From CVs and motivation letters to interviews and application strategy, our sessions focus on practical skills students can actually use.",
+        "cta": "Explore Learning"
+      }
+    }
+  },
+  "community": {
+    "eyebrow": "The ScholarX Community",
+    "title": "Learn. Connect. Discover.",
+    "paragraph1": "ScholarX Community brings students together through workshops, talks, networking sessions, and opportunity-focused activities.",
+    "paragraph2": "Our community sessions happen throughout the year in collaboration with partners and organizations working with young people.",
+    "cta": "See Upcoming Sessions"
+  },
+  "summit": {
+    "eyebrow": "ScholarX Summit",
+    "title": "One day. Thousands of possibilities.",
+    "paragraph1": "ScholarX Summit is our annual flagship gathering for students passionate about global opportunities, personal growth, and creating their own path.",
+    "paragraph2": "Every year, we bring together students, speakers, organizations, and opportunities in one place.",
+    "editionLabel": "ScholarX Summit {edition}",
+    "imageAlt": "Students and speakers gathered at the annual ScholarX Summit",
+    "cta": "Learn About the Summit"
   },
   "impact": {
-    "title": "Our",
-    "highlight": "Impact",
-    "description": "We're dedicated to making education accessible and providing the resources students need to succeed globally.",
-    "stats": {
-      "students": "Students attended our programs",
-      "partners": "Partners",
-      "events": "Events and Programs"
+    "eyebrow": "Our Impact",
+    "title": "From a student initiative to nationwide reach",
+    "paragraph1": "ScholarX was built to make access to opportunities less dependent on geography, resources, or connections.",
+    "paragraph2": "Since our beginning, we have worked with students across Egypt through events, workshops, training programs, partnerships, and digital tools.",
+    "metrics": {
+      "studentsReached": "Students reached through ScholarX activities",
+      "ambassadors": "ScholarX Ambassadors and student representatives",
+      "governorates": "Governorates reached through activities and programs",
+      "communityContacts": "Students and contacts in our opportunity community and database"
     }
   },
-  "cta": {
-    "headline": "Ready to transform your future?",
-    "subline": "Join thousands of students who have found their path with ScholarX.",
-    "buttonLabel": "Get Started Free"
+  "stories": {
+    "eyebrow": "Student Stories",
+    "title": "Opportunities become real when students take the next step.",
+    "description": "From scholarship applications to international programs, our community is built around students taking action.",
+    "cta": "See More Stories"
+  },
+  "ourStory": {
+    "eyebrow": "Our Story",
+    "title": "From Upper Egypt to a platform for students everywhere.",
+    "quote": "Where you come from should not determine how far you can go.",
+    "paragraph1": "What began as a student initiative grew into a platform helping students discover and pursue opportunities beyond their immediate surroundings.",
+    "paragraph2": "Today, ScholarX works across digital platforms, training programs, events, partnerships, and student communities to make global opportunities more accessible.",
+    "photoAlts": {
+      "exchange": "ScholarX student during an international exchange program",
+      "harvard": "ScholarX founder standing in front of Harvard Business School",
+      "mit": "ScholarX founder standing in front of MIT campus"
+    },
+    "cta": "Read Our Story"
+  },
+  "finalCta": {
+    "title": "Your next opportunity could be closer than you think.",
+    "subtitle": "Discover it. Prepare for it. Go for it.",
+    "cta": "Explore Opportunities",
+    "brandName": "ScholarX",
+    "brandTagline": "Discover. Prepare. Achieve."
+  },
+  "v3": {
+    "switcher": {
+      "v2Label": "v2 Current",
+      "v3Label": "v3 New",
+      "switchToV3": "Preview Homepage 3.0",
+      "switchToV2": "Switch to Current Homepage",
+      "dismiss": "Dismiss version switcher"
+    },
+    "hero": {
+      "featuredTag": "Featured Opportunity",
+      "featuredTitle": "Erasmus Mundus Joint Masters",
+      "featuredMeta": "Fully Funded · Europe",
+      "reachValue": "20,000+",
+      "reachLabel": "Students Reached · 10+ Governorates",
+      "socialProof": "Join 20,000+ students across Egypt",
+      "mainImageAlt": "ScholarX community workshop and opportunity session",
+      "insetImageAlt": "Students attending a ScholarX global opportunities seminar"
+    },
+    "discover": {
+      "windowUrl": "scholarx.org/opportunities",
+      "allTab": "All",
+      "aiWindowTitle": "ScholarX AI Search",
+      "aiReplyHeader": "Found 3 matching opportunities for you:",
+      "previewAction": "View details",
+      "previewItems": {
+        "erasmus": {
+          "title": "Erasmus+ Exchange Semester",
+          "meta": "Europe · Fully Funded",
+          "badge": "Erasmus+"
+        },
+        "chevening": {
+          "title": "Chevening Leadership Award",
+          "meta": "United Kingdom · Master's",
+          "badge": "Scholarship"
+        },
+        "fulbright": {
+          "title": "Fulbright Graduate Fellowship",
+          "meta": "United States · Research",
+          "badge": "Fellowship"
+        },
+        "ugrad": {
+          "title": "Global UGRAD Student Exchange",
+          "meta": "United States · Semester",
+          "badge": "Exchange"
+        }
+      },
+      "aiMatches": {
+        "pharmacy": {
+          "title": "Erasmus+ Pharmacy Mobility",
+          "meta": "Europe · Full Stipend & Tuition"
+        },
+        "daad": {
+          "title": "DAAD Summer Research Grant",
+          "meta": "Germany · Travel & Living Covered"
+        }
+      }
+    },
+    "prepare": {
+      "bootcampBadge": "Program",
+      "workshopsBadge": "Learning"
+    },
+    "community": {
+      "badgeValue": "13,000+",
+      "badgeLabel": "Active Community",
+      "imageAlt": "ScholarX student ambassadors and young leaders collaborating at an event",
+      "topics": {
+        "workshops": "Workshops",
+        "talks": "Talks",
+        "networking": "Networking",
+        "partnerSessions": "Partner Sessions"
+      }
+    },
+    "summit": {
+      "lastEditionPill": "{students}+ Attendees · {speakers}+ Speakers"
+    },
+    "impact": {
+      "title": "We started small. The mission is much bigger."
+    },
+    "stories": {
+      "items": {
+        "story1": {
+          "initials": "YM",
+          "name": "Youssef M.",
+          "program": "Erasmus+ Exchange · Italy",
+          "quote": "ScholarX helped me move from feeling overwhelmed by deadlines to submitting a structured, confident application that won full funding."
+        },
+        "story2": {
+          "initials": "SA",
+          "name": "Salma A.",
+          "program": "Global UGRAD Alumna",
+          "quote": "The Bootcamp broke down motivation letters and interviews step by step. Having peers from across Egypt cheering you on changed everything."
+        },
+        "story3": {
+          "initials": "KH",
+          "name": "Karim H.",
+          "program": "Chevening Scholar · UK",
+          "quote": "Finding opportunities outside Cairo used to feel impossible. ScholarX's AI search and workshops showed me programs I never knew existed."
+        }
+      }
+    },
+    "footer": {
+      "tagline": "Helping students across Egypt and beyond discover global opportunities, prepare stronger applications, and take their next step.",
+      "platformTitle": "Platform",
+      "communityTitle": "Community",
+      "connectTitle": "Connect",
+      "communityLinks": {
+        "about": "About Us",
+        "community": "Community",
+        "summit": "Summit",
+        "ourStory": "Our Story"
+      },
+      "connectLinks": {
+        "whatsapp": "Join Community",
+        "contact": "Contact Us",
+        "partner": "Partner with ScholarX"
+      },
+      "copyright": "© {year} ScholarX. All rights reserved.",
+      "madeInEgypt": "Made with love in Egypt"
+    }
   }
 }
