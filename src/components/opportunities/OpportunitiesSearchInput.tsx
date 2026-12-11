@@ -1,97 +1,111 @@
 "use client";
 
-import { useOpportunitiesSearch } from "@/providers/opportunities-search-provider";
-import { Search, X } from "lucide-react";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { motion, AnimatePresence } from "framer-motion";
 import { useState } from "react";
+import { Search, X } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useTranslations } from "next-intl";
+import { useQueryStates } from "nuqs";
+import { MAX_OPPORTUNITIES_QUERY_LENGTH } from "@/lib/opportunities/schema";
+import { OPPORTUNITY_SEARCH_PARSERS } from "@/lib/opportunities/search-parsers";
 import { cn } from "@/lib/utils";
 
 export default function OpportunitiesSearchInput() {
-  const { searchQuery, setSearchQuery, filters } = useOpportunitiesSearch();
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const [isFocused, setIsFocused] = useState(false);
+  const t = useTranslations("opportunities.search");
+  const [{ q }, setSearchState] = useQueryStates(OPPORTUNITY_SEARCH_PARSERS, {
+    shallow: true,
+  });
+
+  const [draftQuery, setDraftQuery] = useState(q);
+  const [prevUrlQuery, setPrevUrlQuery] = useState(q);
+
+  if (q !== prevUrlQuery) {
+    setPrevUrlQuery(q);
+    setDraftQuery(q);
+  }
 
   const handleSearch = () => {
-    const params = new URLSearchParams(searchParams.toString());
-
-    Object.keys(filters).forEach((key) => params.delete(key));
-    params.delete("q");
-
-    if (searchQuery.trim()) {
-      params.set("q", searchQuery.trim());
-    }
-
-    Object.entries(filters).forEach(([key, values]) => {
-      if (values && values.length > 0) {
-        params.set(key, values.join(","));
-      }
+    const trimmed = draftQuery.trim().slice(0, MAX_OPPORTUNITIES_QUERY_LENGTH);
+    void setSearchState({
+      q: trimmed.length > 0 ? trimmed : null,
+      page: 1,
     });
+  };
 
-    params.set("page", "1");
-    router.push(`${pathname}?${params.toString()}`);
+  const handleClear = () => {
+    setDraftQuery("");
+    if (q) {
+      void setSearchState({
+        q: null,
+        page: 1,
+      });
+    }
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === "Enter") {
+      e.preventDefault();
       handleSearch();
     }
   };
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.2 }}
-      className="flex flex-row relative w-full max-w-2xl my-6 group"
+      transition={{ duration: 0.45, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+      className="relative my-5 flex w-full max-w-2xl"
     >
-      <motion.div
-        animate={isFocused ? { scale: 1.01, boxShadow: "0 10px 40px rgba(0,0,0,0.15)" } : { scale: 1, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}
+      <div
         className={cn(
-          "flex items-center w-full bg-white dark:bg-slate-900 rounded-full border-2 transition-colors duration-300 px-4 py-1.5 sm:px-6 sm:py-2",
-          isFocused ? "border-primary" : "border-slate-200 dark:border-slate-800"
+          "flex w-full items-center rounded-full border-2 border-border/80 bg-card px-3 py-1.5 shadow-lg transition-[border-color,box-shadow] duration-200 sm:px-5 sm:py-2",
+          "focus-within:border-[var(--color-hero-blue)] focus-within:ring-4 focus-within:ring-[var(--color-hero-blue)]/20",
         )}
       >
-        <Search className={cn("shrink-0 transition-colors hidden sm:block", isFocused ? "text-primary" : "text-slate-400")} size={22} />
+        <Search
+          className="hidden shrink-0 text-muted-foreground sm:block"
+          size={20}
+          aria-hidden="true"
+        />
         <input
-          type="text"
-          role="searchbox"
-          className="flex-1 bg-transparent p-2 sm:p-3 text-sm sm:text-lg text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none"
-          maxLength={200}
-          placeholder="Search for scholarships, grants..."
-          value={searchQuery}
-          onFocus={() => setIsFocused(true)}
-          onBlur={() => setIsFocused(false)}
-          onChange={(e) => setSearchQuery(e.target.value)}
+          type="search"
+          aria-label={t("ariaLabel")}
+          className="min-w-0 flex-1 bg-transparent px-2.5 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none sm:px-3 sm:text-base [&::-webkit-search-cancel-button]:hidden"
+          maxLength={MAX_OPPORTUNITIES_QUERY_LENGTH}
+          placeholder={t("placeholder")}
+          value={draftQuery}
+          onChange={(e) => setDraftQuery(e.target.value)}
           onKeyDown={handleKeyDown}
         />
         <AnimatePresence>
-          {searchQuery && (
+          {draftQuery ? (
             <motion.button
-              initial={{ opacity: 0, scale: 0.5 }}
+              type="button"
+              initial={{ opacity: 0, scale: 0.85 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.5 }}
-              onClick={() => setSearchQuery("")}
-              className="p-1 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors cursor-pointer"
+              exit={{ opacity: 0, scale: 0.85 }}
+              transition={{ duration: 0.14 }}
+              onClick={handleClear}
+              aria-label={t("clear")}
+              className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-hero-blue)]"
             >
-              <X size={18} className="text-slate-400" />
+              <X size={18} aria-hidden="true" />
             </motion.button>
-          )}
+          ) : null}
         </AnimatePresence>
-        <div className="h-8 w-[1px] bg-slate-200 dark:bg-slate-800 mx-2 hidden sm:block" />
+        <div
+          className="mx-2 hidden h-7 w-px bg-border sm:block"
+          aria-hidden="true"
+        />
         <button
           type="button"
-          aria-label="Search"
-          className="shrink-0 px-3 py-1.5 sm:px-5 sm:py-2 bg-primary text-white rounded-full font-bold text-xs sm:text-sm hover:bg-primary/90 transition-all active:scale-95 cursor-pointer shadow-md hover:shadow-lg flex items-center justify-center"
+          aria-label={t("submit")}
           onClick={handleSearch}
+          className="sx-btn inline-flex min-h-10 shrink-0 items-center justify-center rounded-full bg-[var(--color-hero-blue)] px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-[var(--color-hero-blue-dark)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-hero-blue)] focus-visible:ring-offset-2 sm:px-5 sm:text-sm"
         >
-          <span className="hidden sm:inline">Search</span>
-          <Search className="block sm:hidden size-4" />
+          <span className="hidden sm:inline">{t("submit")}</span>
+          <Search className="size-4 sm:hidden" aria-hidden="true" />
         </button>
-      </motion.div>
+      </div>
     </motion.div>
   );
 }
-
