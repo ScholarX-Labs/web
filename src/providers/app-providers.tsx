@@ -1,5 +1,6 @@
 "use client";
 
+import { domAnimation, LazyMotion, MotionConfig } from "framer-motion";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { Toaster } from "sonner";
@@ -49,21 +50,25 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(getQueryClient);
 
   return (
-    <PostHogProvider>
-    <QueryClientProvider client={queryClient}>
-      <NuqsAdapter>
-        {children}
-        <VidstackProviderRejectionBoundary />
-        {/* Toast Provider */}
-        <Toaster position="bottom-right" richColors theme="system" />
-        {/* Devtools: only in development, hidden by default */}
-        {ReactQueryDevtools && (
-          <Suspense>
-            <ReactQueryDevtools initialIsOpen={false} />
-          </Suspense>
-        )}
-      </NuqsAdapter>
-    </QueryClientProvider>
-    </PostHogProvider>
+    <LazyMotion features={domAnimation}>
+      <MotionConfig reducedMotion="user">
+        <PostHogProvider>
+          <QueryClientProvider client={queryClient}>
+            <NuqsAdapter>
+              {children}
+              <VidstackProviderRejectionBoundary />
+              {/* Toast Provider */}
+              <Toaster position="bottom-right" richColors theme="system" />
+              {/* Devtools: only in development, hidden by default */}
+              {ReactQueryDevtools && (
+                <Suspense>
+                  <ReactQueryDevtools initialIsOpen={false} />
+                </Suspense>
+              )}
+            </NuqsAdapter>
+          </QueryClientProvider>
+        </PostHogProvider>
+      </MotionConfig>
+    </LazyMotion>
   );
 }
