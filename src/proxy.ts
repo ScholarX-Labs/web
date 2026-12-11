@@ -66,7 +66,11 @@ function hasSessionCookie(request: NextRequest) {
 
 function isExcluded(pathname: string) {
   return (
-    EXCLUDED_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
+    EXCLUDED_PREFIXES.some((prefix) =>
+      prefix.endsWith("/")
+        ? pathname === prefix.slice(0, -1) || pathname.startsWith(prefix)
+        : pathname.startsWith(prefix),
+    ) ||
     EXCLUDED_SUFFIXES.some((suffix) => pathname.endsWith(suffix)) ||
     /\.[a-z0-9]+$/i.test(pathname)
   );
@@ -135,7 +139,8 @@ export function proxy(request: NextRequest) {
     OPEN_ROUTES.has(localizedPathname) ||
     PUBLIC_PATH_PREFIXES.some((prefix) => localizedPathname.startsWith(prefix)) ||
     isIngestRoute;
-  const isAdminRoute = localizedPathname.startsWith("/admin");
+  const isAdminRoute =
+    localizedPathname === "/admin" || localizedPathname.startsWith("/admin/");
 
   if (process.env.NODE_ENV === "production") {
     console.info("[proxy]", {
@@ -172,6 +177,18 @@ export function proxy(request: NextRequest) {
         pathname,
         target,
         reason: "admin-route-without-session-cookie",
+      });
+    }
+    return NextResponse.redirect(new URL(target, request.url));
+  }
+
+  if (isAdminRoute) {
+    const target = `${localizedPathname}${request.nextUrl.search}`;
+    if (process.env.NODE_ENV === "production") {
+      console.info("[proxy] redirect", {
+        pathname,
+        target,
+        reason: "locale-prefixed-admin-route",
       });
     }
     return NextResponse.redirect(new URL(target, request.url));
