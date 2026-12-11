@@ -40,7 +40,8 @@ export function CourseDetailSheet({
   const t = useTranslations("courses.detailSheet");
   const prefersReducedMotion = useReducedMotion();
   const { applyInverseFromRect, play, playReverse } = useFlipAnimation();
-  const isPaid = (course.price ?? 0) > 0;
+  const activePrice = course.currentPrice ?? course.price ?? 0;
+  const isPaid = activePrice > 0;
   const isEnrolled = Boolean(course.isSubscribed);
   const firstLessonId = course.lessons?.[0]?.id ?? "1";
   const sheetRef = useRef<HTMLDivElement | null>(null);
@@ -338,7 +339,7 @@ export function CourseDetailSheet({
                         {t("investment")}
                       </h4>
                       <p className="mt-2 text-5xl font-light tracking-tight text-slate-900 dark:text-white">
-                        {isPaid ? `$${course.currentPrice}` : t("free")}
+                        {isPaid ? `EGP ${activePrice.toLocaleString()}` : t("free")}
                       </p>
                     </div>
 
