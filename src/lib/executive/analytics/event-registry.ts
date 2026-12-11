@@ -87,6 +87,15 @@ export const ANALYTICS_EVENT_REGISTRY: readonly AnalyticsEventContract[] = [
     mirrorEligible: false,
     piiClass: "none",
   },
+  {
+    event: ANALYTICS_EVENTS.LESSON_RESOURCE_CLICK,
+    owner: "product",
+    description: "Enrolled learner outbound click on an external lesson resource.",
+    schemaVersion: 1,
+    ingestion: "client_direct",
+    mirrorEligible: false,
+    piiClass: "none",
+  },
 ] as const;
 
 export function getAnalyticsEventContract(event: string): AnalyticsEventContract | null {
