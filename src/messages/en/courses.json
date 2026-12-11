@@ -8,6 +8,7 @@
     "enroll": "Enroll",
     "lessonsCount": "{count} lessons",
     "studentsCount": "{count} students",
+    "studentsCountUnderThreshold": "< {threshold} students",
     "paid": "Paid",
     "free": "Free",
     "resumeLearning": "Resume Learning",
@@ -16,6 +17,7 @@
   },
   "detailSheet": {
     "enrolled": "{count} enrolled",
+    "enrolledUnderThreshold": "< {threshold} students",
     "duration": "{duration}",
     "enrollmentPreview": "Enrollment preview",
     "courseDetail": "Course detail",
