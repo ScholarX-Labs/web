@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowRight, LogIn, X } from "lucide-react";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence, type Variants } from "framer-motion";
 import { useTranslations } from "next-intl";
 import SignoutButton from "@/app/auth/_components/SignoutButton";
@@ -63,8 +63,58 @@ export default function PremiumMobileMenu({
 }: PremiumMobileMenuProps) {
   const pathname = usePathname();
   const t = useTranslations("common");
+  const dialogRef = useRef<HTMLElement>(null);
 
   const close = useCallback(() => onOpenChange(false), [onOpenChange]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const previouslyFocused = document.activeElement as HTMLElement | null;
+    const container = dialogRef.current;
+
+    const getFocusable = () =>
+      container
+        ? Array.from(
+            container.querySelectorAll<HTMLElement>(
+              'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+            ),
+          )
+        : [];
+
+    const focusables = getFocusable();
+    focusables[0]?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close();
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+
+      const elements = getFocusable();
+      if (elements.length === 0) return;
+
+      const first = elements[0];
+      const last = elements[elements.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      previouslyFocused?.focus();
+    };
+  }, [open, close]);
 
   return (
     <AnimatePresence>
@@ -82,7 +132,9 @@ export default function PremiumMobileMenu({
             onClick={close}
           />
           <motion.nav
-            role="navigation"
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
             aria-label={t("menu.mobileNavigation")}
             className={cn(
               "relative w-[calc(100%-2rem)] max-w-sm",
@@ -116,10 +168,13 @@ export default function PremiumMobileMenu({
 
             <div className="px-3 pb-3 space-y-0.5">
               {navItems.map((item, i) => {
-                const isActive = pathname === item.href;
+                const isActive =
+                  item.href === ROUTES.HOME
+                    ? pathname === item.href
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <motion.div
-                    key={item.label}
+                    key={item.href}
                     variants={itemVariants}
                     initial="hidden"
                     animate="visible"
