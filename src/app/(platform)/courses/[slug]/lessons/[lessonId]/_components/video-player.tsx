@@ -102,17 +102,22 @@ export const VideoPlayer = React.forwardRef<MediaPlayerInstance, VideoPlayerProp
 
     return (
       <div className="group relative w-full">
-        {/* Atmospheric Ambilight (Breathing Glow) */}
-        <div className={cn(
-          "pointer-events-none absolute -inset-6 z-0 hidden lg:block transition-opacity duration-1000",
-          isFocusMode ? "opacity-100" : "opacity-60"
-        )}>
-          <div className="absolute inset-0 rounded-[3rem] bg-blue-600/20 blur-[80px] animate-pulse duration-[10000ms]" />
-          <div className="absolute inset-x-20 inset-y-10 rounded-[3rem] bg-violet-600/15 blur-[100px] animate-pulse duration-[15000ms] delay-1000" />
+        {/* Calm Atmospheric Brand Glow (Zero Violet, Zero Continuous Pulse) */}
+        <div
+          aria-hidden="true"
+          className={cn(
+            "pointer-events-none absolute -inset-5 z-0 hidden transition-opacity duration-700 lg:block",
+            isFocusMode ? "opacity-90" : "opacity-55",
+          )}
+        >
+          <div className="absolute inset-0 rounded-[3rem] bg-[#3399cc]/14 blur-[72px]" />
         </div>
 
         {/* Floor Reflection Shadow */}
-        <div className="pointer-events-none absolute -bottom-10 inset-x-8 h-20 bg-blue-500/10 blur-[40px] rounded-[50%] z-0" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-10 inset-x-8 z-0 h-20 rounded-[50%] bg-[#3399cc]/10 blur-[40px]"
+        />
         <motion.div
           animate={{
             scale: 1,
@@ -121,12 +126,12 @@ export const VideoPlayer = React.forwardRef<MediaPlayerInstance, VideoPlayerProp
           }}
           transition={springApple}
           className={cn(
-            "relative w-full aspect-video transition-all duration-700",
-            isFocusMode ? "overflow-visible" : "overflow-hidden w-full",
+            "relative aspect-video w-full transition-shadow duration-500",
+            isFocusMode ? "overflow-visible" : "w-full overflow-hidden",
             "rounded-2xl lg:rounded-3xl",
-            "border border-white/10",
-            "shadow-2xl transition-shadow duration-500",
-            className
+            "border border-white/12",
+            "shadow-2xl",
+            className,
           )}
           style={isFocusMode ? {
             width: "min(calc(100vw - 80px), calc((100vh - 120px) * (16 / 9)))",
