@@ -1,4 +1,10 @@
 /**
+ * @deprecated Legacy Azure Container Apps worker entrypoint.
+ * Certificate generation now runs in-process inside the Next.js monolith via
+ * `src/lib/certificates/certificate-generation-runner.ts` (`after()` + self-healing
+ * download). Kept temporarily for a 1-release rollback window
+ * (`CERTIFICATE_LEGACY_OUTBOX_ENABLED=true`).
+ *
  * Certificate Worker Entrypoint
  *
  * Consumes Azure Service Bus messages for certificate artifact generation.
