@@ -20,19 +20,19 @@ export enum Funding {
 }
 
 export const OpportunityTypeColors: Record<OpportunityType, string> = {
-  [OpportunityType.Bachelor]: "blue-500",
-  [OpportunityType.Masters]: "purple-500",
-  [OpportunityType.PhD]: "fuchsia-500",
-  [OpportunityType.Internship]: "emerald-500",
-  [OpportunityType.Conference]: "amber-500",
-  [OpportunityType.Workshop]: "rose-500",
-  [OpportunityType.Volunteering]: "cyan-500",
-  [OpportunityType.Camp]: "lime-500",
+  [OpportunityType.Bachelor]: "blue",
+  [OpportunityType.Masters]: "sky",
+  [OpportunityType.PhD]: "slate",
+  [OpportunityType.Internship]: "emerald",
+  [OpportunityType.Conference]: "amber",
+  [OpportunityType.Workshop]: "rose",
+  [OpportunityType.Volunteering]: "cyan",
+  [OpportunityType.Camp]: "teal",
 };
 
 export const FundingColors: Record<Funding, string> = {
-  [Funding.FullyFunded]: "emerald-500",
-  [Funding.PartiallyFunded]: "amber-500",
+  [Funding.FullyFunded]: "emerald",
+  [Funding.PartiallyFunded]: "amber",
 };
 
 export enum TargetSegment {
@@ -41,12 +41,18 @@ export enum TargetSegment {
   Graduate = "graduate",
 }
 
+export type OpportunityFilterKey =
+  | "category"
+  | "subtype"
+  | "fund_type"
+  | "target_segment";
+
 type OpportunitiesQuery = {
   query?: string;
-  category?: Categories;
-  subtype?: OpportunityType;
-  funding?: Funding;
-  targetSegment?: TargetSegment;
+  category?: string;
+  subtype?: string;
+  fund_type?: string;
+  target_segment?: string;
   page?: number;
   per_page?: number;
   limit?: number;
