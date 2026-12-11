@@ -1,13 +1,18 @@
 import { Suspense } from "react";
-import Filters from "../../../components/opportunities/Filters";
-import OpprtunitySection from "@/components/opportunities/OpprtunitySection";
-import { OpportunitiesSearchProvider } from "@/providers/opportunities-search-provider";
+import Filters from "@/components/opportunities/Filters";
+import OpportunitySection from "@/components/opportunities/OpportunitySection";
 import OpportunitiesHero from "@/components/opportunities/OpportunitiesHero";
+import { FeaturedOpportunitiesStrip } from "@/components/opportunities/featured-opportunities-strip";
+import { OpportunitiesAiBanner } from "@/components/opportunities/opportunities-ai-banner";
+import { OpportunitiesLandingOnly } from "@/components/opportunities/opportunities-landing-only";
+import { OpportunityCategoriesGrid } from "@/components/opportunities/opportunity-categories-grid";
+import { OpportunitiesDisclaimer } from "@/components/opportunities/opportunities-disclaimer";
 import {
-  getOpportunitiesSSR,
+  hasActiveOpportunityCriteria,
   normalizeOpportunitiesSearchParams,
-  toProviderFilters,
-} from "@/lib/opportunities/server";
+  serializeOpportunitiesQueryKey,
+} from "@/lib/opportunities/schema";
+import { getOpportunitiesSSR } from "@/lib/opportunities/server";
 
 // Segment configs must be literals for static analysis (no imported values).
 export const revalidate = 300;
@@ -25,35 +30,39 @@ async function OpportunitiesPage({
   const rawParams = (await searchParams) ?? {};
   const query = normalizeOpportunitiesSearchParams(rawParams);
   const data = await getOpportunitiesSSR(query);
-
-  const initialSearchQuery = query.query ?? "";
-  const initialFilters = toProviderFilters(query);
+  const initialQueryKey = serializeOpportunitiesQueryKey(query);
+  const initialIsFiltered = hasActiveOpportunityCriteria(query);
 
   return (
-    <OpportunitiesSearchProvider
-      initialSearchQuery={initialSearchQuery}
-      initialFilters={initialFilters}
-    >
-      <div className="flex flex-col min-h-screen bg-slate-50 dark:bg-slate-950">
-        <OpportunitiesHero />
+    <div className="flex min-h-screen flex-col bg-background">
+      <OpportunitiesHero />
 
-        {/* filters section */}
-        <section className="sticky top-0 z-30 shrink-0 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-200 dark:border-slate-800 shadow-sm">
-          <div className="container mx-auto px-6 sm:px-8 lg:px-12 py-4">
-            <Suspense fallback={null}>
-              <Filters />
-            </Suspense>
-          </div>
-        </section>
+      {/* Scroll-aware floating glass filter dock */}
+      <Suspense fallback={null}>
+        <Filters />
+      </Suspense>
 
-        {/* opportunities section — server-seeded, SEO-visible on first paint */}
-        <main className="flex-1 bg-slate-50 dark:bg-slate-950">
-          <div className="container mx-auto px-6 sm:px-8 lg:px-12">
-            <OpprtunitySection initialData={data} />
-          </div>
-        </main>
+      <OpportunitiesLandingOnly initialIsFiltered={initialIsFiltered}>
+        <FeaturedOpportunitiesStrip opportunities={data?.opportunities ?? []} />
+      </OpportunitiesLandingOnly>
+
+      {/* Main results grid — immediately below filters when searching/filtering */}
+      <div className="flex-1 bg-background">
+        <div className="container mx-auto px-6 sm:px-8 lg:px-12">
+          <OpportunitySection
+            initialData={data}
+            initialQueryKey={initialQueryKey}
+          />
+        </div>
       </div>
-    </OpportunitiesSearchProvider>
+
+      <OpportunitiesAiBanner />
+      <OpportunityCategoriesGrid />
+
+      <div className="container mx-auto px-6 pb-12 pt-4 sm:px-8 lg:px-12">
+        <OpportunitiesDisclaimer />
+      </div>
+    </div>
   );
 }
 
