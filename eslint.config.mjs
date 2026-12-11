@@ -28,6 +28,29 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  {
+    files: [
+      "src/components/marketing/**/*.{ts,tsx}",
+      "src/components/home/**/*.{ts,tsx}",
+      "src/components/opportunities/**/*.{ts,tsx}",
+      "src/components/bootcamp/**/*.{ts,tsx}",
+      "src/components/summit/**/*.{ts,tsx}",
+    ],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          paths: [
+            {
+              name: "next/link",
+              message:
+                "Import Link from '@/lib/i18n/navigation' in public components so locale prefixes are preserved.",
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
