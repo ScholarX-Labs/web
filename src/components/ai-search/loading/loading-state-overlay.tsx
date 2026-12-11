@@ -22,17 +22,15 @@ export function LoadingStateOverlay({
   if (!isLoading) return null;
 
   return (
-    <motion.div
+    <motion.section
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      transition={{ duration: 0.3 }}
-      className="flex flex-col gap-8"
-      role="status"
-      aria-live="polite"
+      transition={{ duration: 0.22 }}
+      className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6"
       aria-busy="true"
     >
-      <div className="flex flex-col items-center gap-4 py-8">
+      <div className="flex flex-col items-center gap-4 py-6">
         <AIThinkingOrb orbConfig={currentStage.orb} />
         <ThinkingStageIndicator
           indicatorConfig={currentStage.indicator}
@@ -41,6 +39,6 @@ export function LoadingStateOverlay({
       </div>
 
       <ShimmerCardGrid cardConfig={currentStage.card} cardCount={cardCount} />
-    </motion.div>
+    </motion.section>
   );
 }
