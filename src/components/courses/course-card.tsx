@@ -25,6 +25,7 @@ import { useEnrollIntentController } from "@/lib/enrollment/intent-controller";
 import { useSession } from "@/lib/auth-client";
 import { getCategoryStyle } from "@/lib/course-categories";
 import { useTranslations } from "next-intl";
+import { STUDENT_COUNT_DISPLAY_THRESHOLD } from "./counter.constants";
 
 interface CourseCardProps {
   course: Course;
@@ -213,6 +214,9 @@ export function CourseCard({ course, className }: CourseCardProps) {
               level={course.level}
               videosCount={course.videosCount}
               studentsCount={course.studentsCount}
+              underThresholdText={t("studentsCountUnderThreshold", {
+                threshold: STUDENT_COUNT_DISPLAY_THRESHOLD,
+              })}
               className="mt-auto pt-6 border-t border-border/30"
             />
           </CardContent>
