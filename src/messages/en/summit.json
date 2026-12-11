@@ -1,0 +1,86 @@
+{
+  "meta": {
+    "title": "ScholarX Summit",
+    "description": "One day. Thousands of possibilities. ScholarX Summit is our annual flagship gathering for students passionate about global opportunities."
+  },
+  "cta": {
+    "register": "Get Your Ticket",
+    "waitlist": "Join the Waitlist",
+    "stayUpdated": "Stay Updated"
+  },
+  "hero": {
+    "eyebrow": "ScholarX Summit",
+    "title": "The annual gathering for students ready to think bigger.",
+    "description": "One day. Thousands of possibilities. Every year, ScholarX Summit brings together students, speakers, organizations, and global opportunities in one place.",
+    "editionCardTitle": "ScholarX Summit {edition}",
+    "dateLabel": "Date",
+    "statusLabel": "Registration",
+    "status": {
+      "open": "Registration Open",
+      "waitlist": "Waitlist Open",
+      "closed": "Coming Soon"
+    }
+  },
+  "expect": {
+    "eyebrow": "What to Expect",
+    "title": "Four pillars designed for real momentum.",
+    "pillars": {
+      "learn": {
+        "title": "Learn",
+        "body": "Practical talks, panels, and sessions on scholarships, global programs, and personal growth."
+      },
+      "connect": {
+        "title": "Connect",
+        "body": "Meet ambitious students, alumni, speakers, and youth-focused organizations from across Egypt."
+      },
+      "discover": {
+        "title": "Discover",
+        "body": "Explore international opportunities, exchanges, fellowships, and pathways you may never have heard of."
+      },
+      "inspired": {
+        "title": "Get Inspired",
+        "body": "Hear honest journeys from people who started where you are and built their own path."
+      }
+    }
+  },
+  "audience": {
+    "eyebrow": "Who Is the Summit For?",
+    "title": "For students who refuse to wait for opportunities to find them.",
+    "description": "Whether you are in high school, university, or recently graduated, ScholarX Summit is built for young people curious about scholarships, global experiences, leadership, and building a stronger future."
+  },
+  "lastSummit": {
+    "eyebrow": "Last Summit ({year})",
+    "title": "A community that shows up in full force.",
+    "description": "Our previous edition proved what happens when ambitious students and opportunity makers meet in one room.",
+    "metrics": {
+      "students": "Students attended ScholarX Summit {year}",
+      "speakers": "Speakers, mentors, and partners on stage"
+    },
+    "viewHighlights": "View Highlights"
+  },
+  "speakers": {
+    "eyebrow": "Speakers",
+    "title": "Voices who have walked the path."
+  },
+  "partners": {
+    "eyebrow": "Partners & Supporters",
+    "title": "Organizations helping make the Summit possible."
+  },
+  "highlights": {
+    "eyebrow": "Highlights",
+    "title": "Moments from the ScholarX Summit community."
+  },
+  "why": {
+    "eyebrow": "Why ScholarX Summit?",
+    "title": "Because one conversation can change the trajectory of a student's life.",
+    "paragraph1": "Too many talented students grow up believing global opportunities are reserved for someone else. ScholarX Summit exists to break that assumption in person.",
+    "paragraph2": "For one focused day every year, we put information, role models, partners, and a nationwide student community in the same room."
+  },
+  "stayUpdated": {
+    "eyebrow": "Stay Updated",
+    "title": "Be the first to know when Summit {edition} tickets open.",
+    "description": "Join the ScholarX Community for speaker announcements, early ticket releases, and upcoming sessions.",
+    "cta": "Join the ScholarX Community",
+    "signOff": "Every year. One community. New opportunities."
+  }
+}
