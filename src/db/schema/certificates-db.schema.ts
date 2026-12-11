@@ -23,7 +23,7 @@ export type ArtifactStatus = "pending" | "generating" | "ready" | "failed";
 export type ArtifactType = "pdf" | "png_preview";
 export type CertificateSourceType = "course_completion" | "admin_award" | "program_completion";
 export type CompletionSource = "live" | "backfill_approximate" | "legacy_migration" | "admin_override";
-export type StorageProvider = "azure_blob" | "filesystem" | "memory";
+export type StorageProvider = "vercel_blob" | "azure_blob" | "filesystem" | "memory";
 export type OutboxStatus = "pending" | "published" | "failed";
 
 // ---------------------------------------------------------------------------
