@@ -7,6 +7,7 @@ export const ANALYTICS_EVENTS = {
   OPPORTUNITY_APPLY_CLICK: "opportunity_apply_click",
   OPPORTUNITY_VIEW: "opportunity_view",
   OPPORTUNITY_SAVE: "opportunity_save",
+  LESSON_RESOURCE_CLICK: "lesson_resource_click",
 } as const;
 
 export const ANALYTICS_SOURCE = "web";
