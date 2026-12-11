@@ -1,22 +1,29 @@
-import type { ICertificateRepository } from "../contracts/certificate.repository";
-import type { ICertificateArtifactRepository } from "../contracts/certificate-artifact.repository";
+import { randomUUID } from "node:crypto";
+import type { StorageProvider } from "@/db/schema/certificates-db.schema";
+import type {
+  CertificateRecord,
+  ICertificateRepository,
+} from "../contracts/certificate.repository";
+import type {
+  CertificateArtifactRecord,
+  ICertificateArtifactRepository,
+} from "../contracts/certificate-artifact.repository";
 import type { ICertificateEventRepository } from "../contracts/certificate-event.repository";
 import type { ICertificateQueueRepository } from "../contracts/certificate-queue.repository";
 import type {
   CertificateEligibilitySnapshot,
   CompletionSource,
 } from "../domain/certificate-source";
-import type { CertificateRecord } from "../contracts/certificate.repository";
-import type { CertificateArtifactRecord } from "../contracts/certificate-artifact.repository";
-import { randomUUID } from "crypto";
 import { generateCertificateNumber } from "../domain/certificate-number";
 import { CURRENT_TEMPLATE_VERSION } from "../domain/certificate-template";
 import { CertificateError } from "../domain/certificate-errors";
+import {
+  MAX_GENERATION_ATTEMPTS,
+  MIN_VALID_PDF_BYTES,
+  STALE_GENERATING_MS,
+  STALE_PENDING_MS,
+} from "../domain/certificate-policy";
 import { invalidatePublicCertificateCache } from "./certificate-cache";
-
-// ---------------------------------------------------------------------------
-// Command input / output types
-// ---------------------------------------------------------------------------
 
 export interface IssueCourseCertificateInput {
   userId: string;
@@ -37,33 +44,56 @@ export interface IssueCertificateResult {
   artifactStatus: string;
 }
 
-const MIN_BROWSER_LOADABLE_PDF_BYTES = 500;
-const STALE_PENDING_MS = 2 * 60 * 1000;
-const STALE_GENERATING_MS = 3 * 60 * 1000; // Azure SB default lock is 60s, Playwright render is <2min
-const MAX_ARTIFACT_REPAIR_ATTEMPTS = 5;
+export interface CertificateIssueRepos {
+  certificateRepo: ICertificateRepository;
+  artifactRepo: ICertificateArtifactRepository;
+  eventRepo: ICertificateEventRepository;
+  queueRepo: ICertificateQueueRepository;
+}
 
-// ---------------------------------------------------------------------------
-// Service
-// ---------------------------------------------------------------------------
+export type CertificateTransactionRunner = <T>(
+  fn: (repos: CertificateIssueRepos) => Promise<T>,
+) => Promise<T>;
+
+export interface CertificateIssueServiceOptions {
+  runInTransaction?: CertificateTransactionRunner;
+  legacyOutboxEnabled?: boolean;
+  defaultStorageProvider?: StorageProvider;
+}
 
 /**
  * CertificateIssueService — the single write entry-point for certificate issuance.
  *
- * Design: idempotent command pattern.
+ * Design: idempotent command pattern inside a database transaction.
  * - Looks up existing certificate by (userId, source_type, source_id).
- * - If found, ensures the required PDF artifact exists and is queued.
- * - If not found, generates certificate number, creates certificate, creates
- *   artifact, writes event, and writes outbox row — all in one DB transaction.
- * - The durable outbox row ensures the repair job in the worker container
- *   can publish to Azure Service Bus without losing the work.
+ * - If found, ensures the required PDF artifact exists and repairs stale rows.
+ * - If not found, atomically creates certificate, pending artifact, and audit event.
  */
 export class CertificateIssueService {
+  private readonly runInTransaction: CertificateTransactionRunner;
+  private readonly legacyOutboxEnabled: boolean;
+  private readonly defaultStorageProvider: StorageProvider;
+
   constructor(
     private readonly certificateRepo: ICertificateRepository,
     private readonly artifactRepo: ICertificateArtifactRepository,
     private readonly eventRepo: ICertificateEventRepository,
     private readonly queueRepo: ICertificateQueueRepository,
-  ) {}
+    options: CertificateIssueServiceOptions = {},
+  ) {
+    this.runInTransaction =
+      options.runInTransaction ??
+      ((fn) =>
+        fn({
+          certificateRepo: this.certificateRepo,
+          artifactRepo: this.artifactRepo,
+          eventRepo: this.eventRepo,
+          queueRepo: this.queueRepo,
+        }));
+    this.legacyOutboxEnabled = options.legacyOutboxEnabled ?? false;
+    this.defaultStorageProvider =
+      options.defaultStorageProvider ?? "vercel_blob";
+  }
 
   async issueForCourseCompletion(
     input: IssueCourseCertificateInput,
@@ -74,11 +104,7 @@ export class CertificateIssueService {
       sourceId: input.courseProgressId,
     };
 
-    // -------------------------------------------------------------------------
-    // Step 1: Idempotency check — return existing certificate if already issued
-    // -------------------------------------------------------------------------
     const existing = await this.certificateRepo.findBySource(sourceKey);
-
     if (existing) {
       const artifact = await this.ensureArtifactExists(existing);
       await invalidatePublicCertificateCache(existing.certificateNumber);
@@ -90,10 +116,6 @@ export class CertificateIssueService {
       };
     }
 
-    // -------------------------------------------------------------------------
-    // Step 2: Generate number and create certificate + artifact + event + outbox
-    // All writes happen inside the callers' DB transaction (repository handles it).
-    // -------------------------------------------------------------------------
     const snapshot: CertificateEligibilitySnapshot = {
       sourceType: "course_completion",
       sourceId: input.courseProgressId,
@@ -107,8 +129,7 @@ export class CertificateIssueService {
       ruleVersion: input.ruleVersion ?? "course_completion_v1",
     };
 
-    // Retry loop for the extremely rare certificate number collision
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for (let attempt = 0; attempt < MAX_GENERATION_ATTEMPTS; attempt++) {
       try {
         const certificateNumber = generateCertificateNumber();
         return await this.createCertificateWithArtifact(
@@ -117,13 +138,13 @@ export class CertificateIssueService {
           input,
         );
       } catch (error) {
-        // If it's a unique constraint violation on certificate_number, retry
         const isUniqueViolation =
           (error as { code?: string })?.code === "23505" &&
-          (error as { constraint?: string })?.constraint?.includes("certificate_number");
+          (error as { constraint?: string })?.constraint?.includes(
+            "certificate_number",
+          );
 
-        if (!isUniqueViolation || attempt >= 4) {
-          // Could be a race condition on the source key — check once more
+        if (!isUniqueViolation || attempt >= MAX_GENERATION_ATTEMPTS - 1) {
           const raceWinner = await this.certificateRepo.findBySource(sourceKey);
           if (raceWinner) {
             const artifact = await this.ensureArtifactExists(raceWinner);
@@ -146,75 +167,62 @@ export class CertificateIssueService {
     );
   }
 
-  // ---------------------------------------------------------------------------
-  // Private helpers
-  // ---------------------------------------------------------------------------
-
   private async createCertificateWithArtifact(
     certificateNumber: string,
     snapshot: CertificateEligibilitySnapshot,
     input: IssueCourseCertificateInput,
   ): Promise<IssueCertificateResult> {
-    // Create the certificate
-    const certificate = await this.certificateRepo.createIssued({
-      certificateNumber,
-      userId: snapshot.userId,
-      recipientName: snapshot.recipientName,
-      recipientEmail: snapshot.recipientEmail,
-      sourceType: snapshot.sourceType,
-      sourceId: snapshot.sourceId,
-      courseId: snapshot.courseId,
-      courseProgressId: input.courseProgressId,
-      programName: snapshot.programName,
-      completionDate: snapshot.completedAt,
-      ruleVersion: snapshot.ruleVersion,
-      completionSource: snapshot.completionSource,
-      metadata: {
-        courseId: input.courseId,
-        certificateTemplateVersion: CURRENT_TEMPLATE_VERSION,
+    const { certificate, artifact } = await this.runInTransaction(
+      async (repos) => {
+        const createdCert = await repos.certificateRepo.createIssued({
+          certificateNumber,
+          userId: snapshot.userId,
+          recipientName: snapshot.recipientName,
+          recipientEmail: snapshot.recipientEmail,
+          sourceType: snapshot.sourceType,
+          sourceId: snapshot.sourceId,
+          courseId: snapshot.courseId,
+          courseProgressId: input.courseProgressId,
+          programName: snapshot.programName,
+          completionDate: snapshot.completedAt,
+          ruleVersion: snapshot.ruleVersion,
+          completionSource: snapshot.completionSource,
+          metadata: {
+            courseId: input.courseId,
+            certificateTemplateVersion: CURRENT_TEMPLATE_VERSION,
+          },
+        });
+
+        const createdArtifact = await repos.artifactRepo.createPending({
+          certificateId: createdCert.id,
+          artifactType: "pdf",
+          templateVersion: CURRENT_TEMPLATE_VERSION,
+          storageProvider: this.defaultStorageProvider,
+        });
+
+        await repos.eventRepo.append({
+          certificateId: createdCert.id,
+          eventType: "certificate.issued",
+          actorId: snapshot.userId,
+          metadata: {
+            sourceType: snapshot.sourceType,
+            sourceId: snapshot.sourceId,
+            ruleVersion: snapshot.ruleVersion,
+            templateVersion: CURRENT_TEMPLATE_VERSION,
+          },
+        });
+
+        await this.recordGenerationRequested(
+          repos,
+          createdCert.id,
+          createdArtifact.id,
+          `${createdArtifact.id}:pdf:${CURRENT_TEMPLATE_VERSION}`,
+        );
+
+        return { certificate: createdCert, artifact: createdArtifact };
       },
-    });
+    );
 
-    // Create the pending PDF artifact
-    const artifact = await this.artifactRepo.createPending({
-      certificateId: certificate.id,
-      artifactType: "pdf",
-      templateVersion: CURRENT_TEMPLATE_VERSION,
-    });
-
-    // Derive stable Service Bus message ID (idempotent for duplicate detection)
-    const messageId = `${artifact.id}:pdf:${CURRENT_TEMPLATE_VERSION}`;
-
-    // Write outbox row for durable publish tracking (repair job picks it up)
-    await this.queueRepo.createOutboxRow({
-      artifactId: artifact.id,
-      certificateId: certificate.id,
-      messageId,
-    });
-
-    // Record the domain event
-    await this.eventRepo.append({
-      certificateId: certificate.id,
-      eventType: "certificate.issued",
-      actorId: snapshot.userId,
-      metadata: {
-        sourceType: snapshot.sourceType,
-        sourceId: snapshot.sourceId,
-        ruleVersion: snapshot.ruleVersion,
-        templateVersion: CURRENT_TEMPLATE_VERSION,
-      },
-    });
-
-    // -------------------------------------------------------------------------
-    // Step 3: Record artifact generation requested event.
-    // The outbox row will be picked up by the repair job in the worker
-    // container, which handles publishing to Azure Service Bus.
-    // -------------------------------------------------------------------------
-    await this.eventRepo.append({
-      certificateId: certificate.id,
-      eventType: "certificate.artifact_generation_requested",
-      metadata: { artifactId: artifact.id, messageId },
-    });
     await invalidatePublicCertificateCache(certificate.certificateNumber);
 
     return {
@@ -235,61 +243,70 @@ export class CertificateIssueService {
     });
 
     if (existing) {
-      if (this.shouldRequeueArtifact(existing)) {
-        const repaired = await this.artifactRepo.markPendingForRegeneration({
+      if (!this.shouldRequeueArtifact(existing)) {
+        return existing;
+      }
+
+      return this.runInTransaction(async (repos) => {
+        const repaired = await repos.artifactRepo.markPendingForRegeneration({
           artifactId: existing.id,
           reasonCode: this.getRepairReasonCode(existing),
           reasonMessage:
-            "Artifact was repaired by course access guard and requeued for generation.",
+            "Artifact was repaired by issuance guard and queued for generation.",
         });
-
         const artifact = repaired ?? existing;
         const messageId = `${artifact.id}:pdf:${CURRENT_TEMPLATE_VERSION}:repair-${Date.now()}-${randomUUID()}`;
-        await this.queueRepo.createOutboxRow({
-          artifactId: artifact.id,
-          certificateId: certificate.id,
+        await this.recordGenerationRequested(
+          repos,
+          certificate.id,
+          artifact.id,
           messageId,
-        });
-
-        await this.eventRepo.append({
-          certificateId: certificate.id,
-          eventType: "certificate.artifact_generation_requested",
-          metadata: { artifactId: artifact.id, messageId },
-        });
-
+        );
         return artifact;
-      }
-
-      return existing;
+      });
     }
 
-    // Artifact was lost or not created; create and re-enqueue
-    const artifact = await this.artifactRepo.createPending({
-      certificateId: certificate.id,
-      artifactType: "pdf",
-      templateVersion: CURRENT_TEMPLATE_VERSION,
+    return this.runInTransaction(async (repos) => {
+      const artifact = await repos.artifactRepo.createPending({
+        certificateId: certificate.id,
+        artifactType: "pdf",
+        templateVersion: CURRENT_TEMPLATE_VERSION,
+        storageProvider: this.defaultStorageProvider,
+      });
+      await this.recordGenerationRequested(
+        repos,
+        certificate.id,
+        artifact.id,
+        `${artifact.id}:pdf:${CURRENT_TEMPLATE_VERSION}`,
+      );
+      return artifact;
     });
+  }
 
-    const messageId = `${artifact.id}:pdf:${CURRENT_TEMPLATE_VERSION}`;
-    await this.queueRepo.createOutboxRow({
-      artifactId: artifact.id,
-      certificateId: certificate.id,
-      messageId,
-    });
+  private async recordGenerationRequested(
+    repos: CertificateIssueRepos,
+    certificateId: string,
+    artifactId: string,
+    messageId: string,
+  ): Promise<void> {
+    if (this.legacyOutboxEnabled) {
+      await repos.queueRepo.createOutboxRow({
+        artifactId,
+        certificateId,
+        messageId,
+      });
+    }
 
-    await this.eventRepo.append({
-      certificateId: certificate.id,
+    await repos.eventRepo.append({
+      certificateId,
       eventType: "certificate.artifact_generation_requested",
-      metadata: { artifactId: artifact.id, messageId },
+      metadata: { artifactId, messageId },
     });
-
-    return artifact;
   }
 
   private shouldRequeueArtifact(artifact: CertificateArtifactRecord): boolean {
     const updatedAt = new Date(artifact.updatedAt).getTime();
-    const isUpdatedAtValid = Number.isFinite(updatedAt);
-    const ageMs = isUpdatedAtValid ? Date.now() - updatedAt : 0;
+    const ageMs = Number.isFinite(updatedAt) ? Date.now() - updatedAt : 0;
     const nextAttemptAt = artifact.nextAttemptAt
       ? new Date(artifact.nextAttemptAt).getTime()
       : null;
@@ -298,7 +315,7 @@ export class CertificateIssueService {
       artifact.status === "ready" &&
       artifact.contentType === "application/pdf" &&
       artifact.byteSize !== null &&
-      artifact.byteSize < MIN_BROWSER_LOADABLE_PDF_BYTES
+      artifact.byteSize < MIN_VALID_PDF_BYTES
     ) {
       return true;
     }
@@ -313,7 +330,7 @@ export class CertificateIssueService {
 
     if (
       artifact.status === "failed" &&
-      artifact.attempts < MAX_ARTIFACT_REPAIR_ATTEMPTS &&
+      artifact.attempts < MAX_GENERATION_ATTEMPTS &&
       (nextAttemptAt === null || nextAttemptAt <= Date.now())
     ) {
       return true;
@@ -328,5 +345,4 @@ export class CertificateIssueService {
     if (artifact.status === "failed") return "FAILED_ARTIFACT_REPAIR";
     return "STALE_PENDING_REPAIR";
   }
-
 }
