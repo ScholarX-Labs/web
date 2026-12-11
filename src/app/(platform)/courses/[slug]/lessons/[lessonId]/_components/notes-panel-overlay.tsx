@@ -4,10 +4,13 @@ import { useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Clock, Plus, Trash2, StickyNote } from "lucide-react";
 import { FloatingPanel } from "@/components/ui/glass-panel";
-import { AnimatedButton } from "@/components/ui/animated-button";
 import { useUILayoutStore } from "@/store/ui-layout-store";
 import { useNotes } from "@/hooks/use-notes";
-import { springPanel, staggerContainer, staggerItem } from "@/lib/motion-variants";
+import {
+  springPanel,
+  staggerContainer,
+  staggerItem,
+} from "@/lib/motion-variants";
 import { zIndex } from "@/lib/design-tokens";
 import { cn } from "@/lib/utils";
 
@@ -20,9 +23,6 @@ interface NotesPanelOverlayProps {
  * NotesPanelOverlay — Spring-animated slide-in notes panel.
  *
  * Desktop: Fixed right-side panel (380px wide).
- * Mobile: Rendered as bottom sheet via LessonLayoutShell's DrawerContent.
- *
- * Entry animation: springPanel (physical overshoot from right).
  * Dismiss: X button, ESC key, or click outside.
  */
 export function NotesPanelOverlay({
@@ -31,14 +31,26 @@ export function NotesPanelOverlay({
 }: NotesPanelOverlayProps) {
   const { setNotesOverlayOpen } = useUILayoutStore();
   const {
-    notes, noteInput, setNoteInput, editingId, editText, setEditText,
-    textareaRef, handleAddNote, handleDeleteNote, handleSaveEdit, startEdit, cancelEdit,
+    notes,
+    noteInput,
+    setNoteInput,
+    editingId,
+    editText,
+    setEditText,
+    textareaRef,
+    handleAddNote,
+    handleDeleteNote,
+    handleSaveEdit,
+    startEdit,
+    cancelEdit,
   } = useNotes({ lessonId, courseSlug });
 
-  // ESC key to close
-  const handleKeyDown = useCallback((e: KeyboardEvent) => {
-    if (e.key === "Escape") setNotesOverlayOpen(false);
-  }, [setNotesOverlayOpen]);
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent) => {
+      if (e.key === "Escape") setNotesOverlayOpen(false);
+    },
+    [setNotesOverlayOpen],
+  );
 
   useEffect(() => {
     document.addEventListener("keydown", handleKeyDown);
@@ -47,177 +59,210 @@ export function NotesPanelOverlay({
 
   return (
     <>
-      {/* Backdrop (click to close) */}
+      {/* Backdrop */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/30 backdrop-blur-sm"
+        className="fixed inset-0 bg-black/45 backdrop-blur-sm"
         style={{ zIndex: zIndex.overlay - 1 }}
         onClick={() => setNotesOverlayOpen(false)}
       />
 
       {/* Panel */}
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="My Notes"
         variants={springPanel}
         initial="hidden"
         animate="visible"
         exit="exit"
-        className="fixed right-0 top-0 h-full w-full max-w-[380px] flex flex-col gap-0 overflow-hidden"
+        className="fixed end-0 top-0 flex h-full w-full max-w-[380px] flex-col overflow-hidden"
         style={{ zIndex: zIndex.overlay }}
       >
-      <FloatingPanel
-        className="h-full w-full flex flex-col gap-0 rounded-none border-r-0 border-y-0"
-        style={{ zIndex: zIndex.overlay }}
-      >
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-white/[0.06] shrink-0">
-          <div className="flex items-center gap-3">
-            <div className="w-8 h-8 rounded-lg bg-blue-500/20 border border-blue-500/30 flex items-center justify-center">
-              <StickyNote className="w-4 h-4 text-blue-400" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-white">My Notes</h2>
-              <span className="text-[10px] text-white/40 font-medium">
-                {notes.length} {notes.length === 1 ? "note" : "notes"}
-              </span>
-            </div>
-          </div>
-          <AnimatedButton
-            aria-label="Close notes panel"
-            onClick={() => setNotesOverlayOpen(false)}
-            className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white/50 hover:text-white"
-          >
-            <X className="w-4 h-4" />
-          </AnimatedButton>
-        </div>
-
-        {/* Add Note Input */}
-        <div className="px-6 py-4 border-b border-white/[0.04] shrink-0">
-          <div className="flex flex-col gap-2 rounded-xl bg-white/[0.04] border border-white/10 overflow-hidden focus-within:border-blue-500/40 focus-within:bg-blue-500/5 transition-all duration-300">
-            <textarea
-              ref={textareaRef}
-              value={noteInput}
-              onChange={(e) => setNoteInput(e.target.value)}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                  e.preventDefault();
-                  handleAddNote();
-                }
-              }}
-              placeholder="Type a note… (⌘ + Enter to save)"
-              rows={3}
-              className="w-full bg-transparent p-4 text-sm text-white placeholder:text-white/20 resize-none outline-none leading-relaxed"
-            />
-            <div className="flex items-center justify-between px-4 pb-3">
-              <div className="flex items-center gap-1.5 text-[10px] text-white/20 font-medium">
-                <Clock className="w-3 h-3" />
-                {new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false })}
+        <FloatingPanel
+          className="flex h-full w-full flex-col gap-0 rounded-none border-y-0 border-e-0 border-white/12 bg-[#0B1222]/96"
+          style={{ zIndex: zIndex.overlay }}
+        >
+          {/* Header */}
+          <div className="flex shrink-0 items-center justify-between border-b border-white/10 px-6 py-5">
+            <div className="flex items-center gap-3">
+              <div className="flex size-9 items-center justify-center rounded-xl border border-[#3399cc]/30 bg-[#3399cc]/15">
+                <StickyNote
+                  className="size-4 text-sky-300"
+                  aria-hidden="true"
+                />
               </div>
-              <AnimatedButton
-                onClick={handleAddNote}
-                disabled={!noteInput.trim()}
-                aria-label="Save note"
-                className={cn(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
-                  noteInput.trim()
-                    ? "bg-blue-500 hover:bg-blue-400 text-white shadow-[0_0_12px_rgba(59,130,246,0.3)]"
-                    : "bg-white/5 text-white/20 cursor-not-allowed"
-                )}
-              >
-                <Plus className="w-3.5 h-3.5" />
-                Add
-              </AnimatedButton>
-            </div>
-          </div>
-        </div>
-
-        {/* Notes List */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 custom-scrollbar">
-          {notes.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-12 text-center">
-              <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center">
-                <StickyNote className="w-5 h-5 text-white/20" />
-              </div>
-              <div className="flex flex-col gap-1">
-                <span className="text-sm font-semibold text-white/30">No notes yet</span>
-                <span className="text-xs text-white/20">Start typing to capture your thoughts</span>
+              <div className="text-start">
+                <h2 className="text-sm font-bold text-white">My Notes</h2>
+                <span className="text-xs font-medium text-slate-400 tabular-nums">
+                  {notes.length} {notes.length === 1 ? "note" : "notes"}
+                </span>
               </div>
             </div>
-          ) : (
-            <motion.div
-              variants={staggerContainer}
-              initial="hidden"
-              animate="visible"
-              className="flex flex-col gap-2"
+            <button
+              type="button"
+              aria-label="Close notes panel"
+              onClick={() => setNotesOverlayOpen(false)}
+              className="sx-btn flex size-9 items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] text-slate-300 transition-colors hover:bg-white/[0.14] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
             >
-              <AnimatePresence initial={false}>
-                {notes.map((note) => (
-                  <motion.div
-                    key={note.id}
-                    variants={staggerItem}
-                    initial={{ opacity: 0, height: 0, scale: 0.97 }}
-                    animate={{ opacity: 1, height: "auto", scale: 1 }}
-                    exit={{ opacity: 0, height: 0, scale: 0.97 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                    className="group flex flex-col gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] p-4 hover:border-white/10 transition-colors overflow-hidden"
-                  >
-                    {editingId === note.id ? (
-                      <div className="flex flex-col gap-2">
-                        <textarea
-                          value={editText}
-                          onChange={(e) => setEditText(e.target.value)}
-                          autoFocus
-                          rows={3}
-                          className="w-full bg-white/5 rounded-lg p-3 text-sm text-white outline-none border border-blue-500/30 resize-none leading-relaxed focus:border-blue-500/60"
-                        />
-                        <div className="flex gap-2 justify-end">
-                          <button
-                            onClick={cancelEdit}
-                            className="px-3 py-1.5 text-xs font-semibold text-white/40 hover:text-white/70 transition-colors"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            onClick={() => handleSaveEdit(note.id)}
-                            className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 transition-colors"
-                          >
-                            Save
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <>
-                        <p
-                          className="text-sm text-white/70 leading-relaxed cursor-pointer hover:text-white/90 transition-colors"
-                          onClick={() => startEdit(note)}
-                        >
-                          {note.text}
-                        </p>
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 text-[10px] text-white/20 font-medium">
-                            <Clock className="w-3 h-3" />
-                            {note.timestamp} · {new Date(note.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
-                          </div>
-                          <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+              <X className="size-4" aria-hidden="true" />
+            </button>
+          </div>
+
+          {/* Add Note Input */}
+          <div className="shrink-0 border-b border-white/[0.08] px-6 py-4">
+            <div className="flex flex-col gap-2 overflow-hidden rounded-xl border border-white/12 bg-white/[0.04] transition-colors duration-200 focus-within:border-[#3399cc]/60 focus-within:bg-[#3399cc]/[0.06]">
+              <textarea
+                ref={textareaRef}
+                value={noteInput}
+                onChange={(e) => setNoteInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddNote();
+                  }
+                }}
+                placeholder="Type a note… (⌘ + Enter to save)"
+                aria-label="Write a note"
+                rows={3}
+                className="w-full resize-none bg-transparent p-4 text-sm leading-relaxed text-white placeholder:text-slate-400 outline-none"
+              />
+              <div className="flex items-center justify-between px-4 pb-3">
+                <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 tabular-nums">
+                  <Clock className="size-3.5" aria-hidden="true" />
+                  {new Date().toLocaleTimeString("en-US", {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddNote}
+                  disabled={!noteInput.trim()}
+                  aria-label="Save note"
+                  className={cn(
+                    "sx-btn inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]",
+                    noteInput.trim()
+                      ? "bg-[#3399cc] text-white hover:bg-[#2980b3]"
+                      : "cursor-not-allowed bg-white/[0.06] text-slate-500",
+                  )}
+                >
+                  <Plus className="size-3.5" aria-hidden="true" />
+                  <span>Add</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Notes List */}
+          <div className="custom-scrollbar flex-1 overflow-y-auto px-6 py-4">
+            {notes.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-12 text-center">
+                <div className="flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
+                  <StickyNote
+                    className="size-5 text-slate-400"
+                    aria-hidden="true"
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <span className="text-sm font-semibold text-slate-200">
+                    No notes yet
+                  </span>
+                  <span className="text-xs text-slate-400">
+                    Start typing to capture your thoughts
+                  </span>
+                </div>
+              </div>
+            ) : (
+              <motion.div
+                variants={staggerContainer}
+                initial="hidden"
+                animate="visible"
+                className="flex flex-col gap-2.5"
+              >
+                <AnimatePresence initial={false}>
+                  {notes.map((note) => (
+                    <motion.div
+                      key={note.id}
+                      variants={staggerItem}
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+                      className="group flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-white/20"
+                    >
+                      {editingId === note.id ? (
+                        <div className="flex flex-col gap-2">
+                          <textarea
+                            value={editText}
+                            onChange={(e) => setEditText(e.target.value)}
+                            autoFocus
+                            rows={3}
+                            aria-label="Edit note"
+                            className="w-full resize-none rounded-lg border border-[#3399cc]/40 bg-white/[0.06] p-3 text-sm leading-relaxed text-white outline-none focus:border-[#3399cc]"
+                          />
+                          <div className="flex justify-end gap-2">
                             <button
-                              onClick={() => handleDeleteNote(note.id)}
-                              className="p-1.5 rounded-lg text-white/20 hover:text-red-400 hover:bg-red-500/10 transition-all"
-                              aria-label="Delete note"
+                              type="button"
+                              onClick={cancelEdit}
+                              className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
                             >
-                              <Trash2 className="w-3 h-3" />
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSaveEdit(note.id)}
+                              className="rounded-lg bg-[#3399cc]/25 px-3 py-1.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-[#3399cc]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
+                            >
+                              Save
                             </button>
                           </div>
                         </div>
-                      </>
-                    )}
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-            </motion.div>
-          )}
-        </div>
-      </FloatingPanel>
+                      ) : (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => startEdit(note)}
+                            aria-label={`Edit note ${note.id}`}
+                            className="w-full cursor-pointer text-start text-sm leading-relaxed text-slate-200 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
+                          >
+                            {note.text}
+                          </button>
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 tabular-nums">
+                              <Clock className="size-3" aria-hidden="true" />
+                              {note.timestamp} ·{" "}
+                              {new Date(note.createdAt).toLocaleDateString(
+                                "en-US",
+                                { month: "short", day: "numeric" },
+                              )}
+                            </div>
+                            <div className="flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteNote(note.id)}
+                                className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-500/15 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
+                                aria-label="Delete note"
+                              >
+                                <Trash2
+                                  className="size-3.5"
+                                  aria-hidden="true"
+                                />
+                              </button>
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </motion.div>
+            )}
+          </div>
+        </FloatingPanel>
       </motion.div>
     </>
   );
