@@ -1,69 +1,123 @@
 {
   "meta": {
     "title": "About ScholarX",
-    "description": "Learn more about ScholarX, our mission, and the impact we aim to create."
+    "description": "Where you come from should not determine how far you can go. Learn how ScholarX helps students discover and pursue global opportunities."
   },
   "hero": {
-    "label": "About Us",
-    "title": "The Story Behind ScholarX",
-    "gallery": {
-      "img1Alt": "ScholarX event 1",
-      "img2Alt": "ScholarX event 2",
-      "img3Alt": "ScholarX event 3"
+    "eyebrow": "About ScholarX",
+    "title": "Where you come from should not determine how far you can go.",
+    "titlePrefix": "Where you come from should not determine ",
+    "titleHighlight": "how far you can go.",
+    "lead": "ScholarX was created with a simple belief: every student should have the chance to discover and pursue opportunities beyond their immediate surroundings.",
+    "description": "We work to make global opportunities more accessible to students who may not have the right connections, resources, or guidance to find them on their own."
+  },
+  "ourStory": {
+    "eyebrow": "Our Story",
+    "title": "It started with one student and one question.",
+    "paragraph1": "ScholarX was founded by Asaf Nady, a student from Minya, Upper Egypt. Growing up away from the traditional centers of opportunity, Asaf experienced firsthand how difficult it can be for ambitious students to discover programs, scholarships, mentors, and international opportunities.",
+    "paragraph2": "The problem wasn't always a lack of ambition. Sometimes, students simply didn't know where to look, how to prepare, or who to ask. That experience became the starting point for ScholarX.",
+    "imageAlt": "Asaf Nady, founder of ScholarX"
+  },
+  "movement": {
+    "eyebrow": "From an Idea to a Movement",
+    "title": "What started as a student initiative grew into a platform working with students across Egypt.",
+    "paragraph1": "What started as a student initiative gradually grew into a platform working with students across Egypt. Through workshops, events, training programs, student ambassadors, partnerships, and digital tools, ScholarX has reached students in different governorates and helped them take their next steps toward global opportunities.",
+    "paragraph2": "Our journey has included partnerships and programs with organizations and initiatives such as Microsoft, Ashoka, the U.S. Department of State, Erasmus+-related opportunities, and other youth-focused institutions.",
+    "partnersLabel": "Organizations and initiatives featured in our journey",
+    "partners": {
+      "microsoft": "Microsoft",
+      "ashoka": "Ashoka",
+      "usState": "U.S. Department of State",
+      "erasmus": "Erasmus+",
+      "youthInstitutions": "Youth-Focused Institutions"
     }
   },
-  "mission": {
-    "label": "Our Mission",
-    "title": "Empowering Youth, Creating Opportunities",
-    "paragraph1": "ScholarX was founded with a clear vision to bridge the gap between ambition and opportunity. Our mission is to empower students and young professionals with the resources, mentorship, and guidance needed to secure scholarships and educational opportunities worldwide. We believe that every student deserves a fair chance at accessing quality education, and we work tirelessly to make that a reality. Our approach is holistic, ensuring that students receive not only scholarship guidance but also essential skills that will serve them throughout their careers.",
-    "paragraph2": "Through a combination of training programs, awareness events, and structured skills development initiatives, ScholarX ensures that young people are not left behind in the race for global opportunities. By collaborating with top institutions and forming strategic alliances, we create a sustainable network that continuously supports students in their educational journeys.",
-    "imageAlt": "Students collaborating"
-  },
-  "founderIntro": {
-    "label": "The Founder's Journey",
-    "title": "From Rejection to Revolution",
-    "paragraph1": "ScholarX was born out of a personal challenge faced by our founder, Asaf Nady. Growing up in rural Upper Egypt, Asaf had big dreams but limited resources. At the age of 16, he applied for Egypt's prestigious STEM high school program but was rejected.",
-    "paragraph2": "That moment could have been the end of his dreams, but instead, it became the spark that ignited his lifelong mission. Instead of giving up, Asaf turned his setback into motivation, realizing that thousands of students face similar challenges due to lack of awareness, guidance, and support. He committed himself to learning about educational opportunities worldwide, developing strategies to secure scholarships, and helping others along the way.",
-    "imageAlt": "Founder's journey",
-    "caption": "Meet Asaf Nady - The Visionary Behind ScholarX"
-  },
-  "founderJourney": {
-    "paragraph1": "Determined to change the narrative, Asaf embarked on an extensive journey of self-education and networking. He began reaching out to mentors, joining scholarship programs, and attending leadership training sessions. He participated in numerous global programs, including the SUSI Economic Empowerment Program in USA and the Ashoka Changemakers Initiative, where he gained firsthand experience in leadership, economic development, and educational equity.",
-    "paragraph2": "During this transformative period, Asaf began mentoring other students in his community, sharing insights on how to apply for scholarships, craft compelling applications, and develop essential skills. Seeing the impact of his guidance, he realized that many talented students simply lacked the right support system. This realization drove him to create ScholarX in 2022, a platform that would offer structured training sessions, skill building workshops, and a network of global opportunities.",
-    "imageAlt": "Harvard campus"
-  },
-  "founderVision": {
-    "paragraph1": "What started as a small initiative helping a handful of students has now grown into a nationwide movement, impacting thousands across Egypt. ScholarX has evolved into a comprehensive educational ecosystem, offering specialized training programs, international networking events, mentorship circles, and guidance in securing scholarships and internships.",
-    "paragraph2": "Asaf's vision extends beyond Egypt. He aims to expand ScholarX globally, ensuring that students from underprivileged backgrounds worldwide receive the support they need to pursue their educational and professional dreams. His ultimate goal is to build a sustainable educational platform that connects students with mentors, funding opportunities, and skill enhancing experiences, enabling them to thrive in a competitive global landscape.",
-    "imageAlt": "Founder's vision"
-  },
-  "impact": {
-    "title": "Our Impact",
+  "beliefs": {
+    "eyebrow": "What We Believe",
+    "title": "Three beliefs behind everything we build.",
     "items": {
-      "training": {
-        "title": "Trained thousands of students",
-        "description": "On scholarship applications, leadership skills, and personal development"
+      "access": {
+        "title": "Access should be broader.",
+        "body": "Great opportunities should not be limited to students who already know where to look."
       },
-      "partnerships": {
-        "title": "Secured partnerships",
-        "description": "With global institutions like the U.S. Department of State, U.S. Embassy in Cairo, Ashoka, Schneider Electric, and Aspire Institute (Harvard-founded)"
+      "preparation": {
+        "title": "Preparation matters.",
+        "body": "Finding a scholarship is not enough. Students need the skills and confidence to pursue it."
       },
-      "students": {
-        "title": "Helped students",
-        "description": "Access international scholarships, exchange programs, and career-changing opportunities"
-      },
-      "network": {
-        "title": "Built a strong network",
-        "description": "Of alumni and mentors, who continue to support the next generation of students"
-      },
-      "campaigns": {
-        "title": "Conducted awareness campaigns",
-        "description": "Across schools and universities, reaching students who otherwise would not have known about available opportunities"
+      "agency": {
+        "title": "Students can create their own opportunities.",
+        "body": "We believe young people should not only wait for opportunities — they should learn how to find, build, and create them."
       }
     }
   },
-  "vision": {
-    "text": "To make global opportunities accessible to every student, regardless of background or circumstances. We envision a world where educational equity is a reality, where students from all socioeconomic backgrounds can aspire to and achieve academic excellence.",
-    "imageAlt": "Diverse students collaborating on global opportunities"
+  "missionVision": {
+    "missionEyebrow": "Our Mission",
+    "missionBody": "To help students discover global opportunities, build the skills to pursue them, and turn ambition into real outcomes.",
+    "visionEyebrow": "Our Vision",
+    "visionBody": "A world where every student can access global opportunities, regardless of where they come from."
+  },
+  "building": {
+    "eyebrow": "What We Are Building",
+    "title": "One ecosystem: discovery, preparation, learning, and community.",
+    "description": "ScholarX brings together opportunity discovery, preparation, learning, and student community in one ecosystem.",
+    "pillars": {
+      "discover": {
+        "title": "Discover",
+        "body": "Scholarships, fellowships, exchanges, Erasmus+, ESC, and other global opportunities."
+      },
+      "prepare": {
+        "title": "Prepare",
+        "body": "Training, workshops, and practical guidance for stronger applications and profiles."
+      },
+      "achieve": {
+        "title": "Achieve",
+        "body": "Helping students move from finding an opportunity to actually pursuing it."
+      }
+    }
+  },
+  "journey": {
+    "eyebrow": "Our Journey",
+    "title": "From a student initiative to a growing platform.",
+    "milestones": {
+      "m2022": {
+        "period": "2022",
+        "description": "ScholarX was founded as a student-led initiative focused on access to opportunities."
+      },
+      "m2023": {
+        "period": "2023–2024",
+        "description": "ScholarX expanded its programs, student network, partnerships, and community activities."
+      },
+      "m2024": {
+        "period": "2024",
+        "description": "ScholarX participated in international youth and economic empowerment programs and continued expanding its reach across Egypt."
+      },
+      "m2025": {
+        "period": "2025–2026",
+        "description": "ScholarX expanded its events, training programs, opportunity ecosystem, partnerships, and digital tools."
+      },
+      "today": {
+        "period": "Today",
+        "description": "We are building ScholarX into a platform that helps students move from discovery to preparation to action."
+      }
+    }
+  },
+  "people": {
+    "eyebrow": "Our People",
+    "title": "Built by students and young people who believe access to opportunity can change lives.",
+    "paragraph1": "ScholarX is built by students and young people who believe that access to opportunity can change lives.",
+    "paragraph2": "Our community includes students, ambassadors, volunteers, mentors, speakers, partners, and alumni working together to make opportunities easier to discover and pursue.",
+    "badgeLabel": "Active Community",
+    "gallery": {
+      "img1Alt": "ScholarX community workshop with students collaborating",
+      "img2Alt": "ScholarX ambassadors and student leaders at an event",
+      "img3Alt": "Students participating in a ScholarX opportunity session"
+    }
+  },
+  "closing": {
+    "eyebrow": "The Journey Continues",
+    "title": "There are still millions of students who have never heard about the opportunities available to them.",
+    "subtitle": "We are building ScholarX for them.",
+    "tagline": "Discover. Prepare. Achieve.",
+    "cta": "Explore Opportunities"
   }
 }
