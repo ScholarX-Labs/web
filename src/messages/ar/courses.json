@@ -8,6 +8,7 @@
     "enroll": "التسجيل",
     "lessonsCount": "{count} درسًا",
     "studentsCount": "{count} طالبًا",
+    "studentsCountUnderThreshold": "أقل من {threshold} طالب",
     "paid": "مدفوع",
     "free": "مجاني",
     "resumeLearning": "متابعة التعلم",
@@ -16,6 +17,7 @@
   },
   "detailSheet": {
     "enrolled": "{count} مسجل",
+    "enrolledUnderThreshold": "أقل من {threshold} طالب",
     "duration": "{duration}",
     "enrollmentPreview": "معاينة التسجيل",
     "courseDetail": "تفاصيل الدورة",
