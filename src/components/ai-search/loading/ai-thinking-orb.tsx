@@ -1,22 +1,22 @@
 "use client";
 
+import type { ComponentType } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { LoadingStage, type OrbConfig } from "./stage-timeline";
 import {
   orbContainerVariants,
   orbPulseVariants,
-  orbMorphVariants,
-  sparkleBurstVariants,
+  orbRemodelVariants,
 } from "@/lib/ai-search-animations";
 
 interface AIThinkingOrbProps {
   orbConfig: OrbConfig;
 }
 
-function ThinkingOrb({ gradient }: { gradient: string }) {
+function ThinkingOrb({ orbConfig }: { orbConfig: OrbConfig }) {
   return (
     <motion.div
-      key="thinking"
+      key={LoadingStage.THINKING}
       variants={orbContainerVariants}
       initial="initial"
       animate="animate"
@@ -25,17 +25,17 @@ function ThinkingOrb({ gradient }: { gradient: string }) {
       <motion.div
         variants={orbPulseVariants}
         animate="animate"
-        className={`h-16 w-16 rounded-full bg-gradient-to-br ${gradient}`}
-        style={{ boxShadow: "0 0 40px rgba(56, 189, 248, 0.3)" }}
+        className={`h-16 w-16 rounded-full bg-gradient-to-br ${orbConfig.gradient}`}
+        style={{ boxShadow: `0 0 36px ${orbConfig.glowColor}` }}
       />
     </motion.div>
   );
 }
 
-function AnalyzingOrb({ gradient }: { gradient: string }) {
+function AnalyzingOrb({ orbConfig }: { orbConfig: OrbConfig }) {
   return (
     <motion.div
-      key="analyzing"
+      key={LoadingStage.ANALYZING}
       variants={orbContainerVariants}
       initial="initial"
       animate="animate"
@@ -43,14 +43,20 @@ function AnalyzingOrb({ gradient }: { gradient: string }) {
       className="relative h-16 w-16"
     >
       <div
-        className={`absolute inset-0 rounded-full bg-gradient-to-br ${gradient} animate-orbit`}
+        className={`animate-orbit absolute inset-0 rounded-full bg-gradient-to-br ${orbConfig.gradient}`}
         style={{ width: 12, height: 12, left: "calc(50% - 6px)", top: -6 }}
       />
       <div
-        className={`absolute inset-0 rounded-full bg-gradient-to-br ${gradient} animate-orbit-reverse`}
-        style={{ width: 12, height: 12, left: "calc(50% - 6px)", bottom: -6, top: "auto" }}
+        className={`animate-orbit-reverse absolute inset-0 rounded-full bg-gradient-to-br ${orbConfig.gradient}`}
+        style={{
+          width: 12,
+          height: 12,
+          left: "calc(50% - 6px)",
+          bottom: -6,
+          top: "auto",
+        }}
       />
-      <div className="absolute inset-0 m-auto w-2 h-2 rounded-full bg-foreground/20" />
+      <div className="absolute inset-0 m-auto h-2 w-2 rounded-full bg-foreground/25" />
     </motion.div>
   );
 }
@@ -58,119 +64,91 @@ function AnalyzingOrb({ gradient }: { gradient: string }) {
 function RemodelingOrb({ orbConfig }: { orbConfig: OrbConfig }) {
   return (
     <motion.div
-      key="remodeling"
+      key={LoadingStage.REMODELING}
       variants={orbContainerVariants}
       initial="initial"
       animate="animate"
       exit="exit"
     >
       <motion.div
-        variants={orbMorphVariants}
+        variants={orbRemodelVariants}
         animate="animate"
-        className={`w-20 h-14 bg-gradient-to-br ${orbConfig.gradient}`}
-        style={{ boxShadow: `0 0 40px ${orbConfig.glowColor}` }}
+        className={`h-14 w-14 rounded-2xl bg-gradient-to-br ${orbConfig.gradient}`}
+        style={{ boxShadow: `0 0 36px ${orbConfig.glowColor}` }}
       />
     </motion.div>
   );
 }
 
-function CuratingOrb({ gradient }: { gradient: string }) {
+function CuratingOrb({ orbConfig }: { orbConfig: OrbConfig }) {
   return (
     <motion.div
-      key="curating"
+      key={LoadingStage.CURATING}
       variants={orbContainerVariants}
       initial="initial"
       animate="animate"
       exit="exit"
     >
       <div
-        className={`h-12 w-12 bg-gradient-to-br ${gradient} animate-spin-compact`}
+        className={`animate-spin-compact h-12 w-12 bg-gradient-to-br ${orbConfig.gradient}`}
         style={{
           clipPath: "polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%)",
-          boxShadow: "0 0 30px rgba(245, 158, 11, 0.3)",
+          boxShadow: `0 0 28px ${orbConfig.glowColor}`,
         }}
       />
     </motion.div>
   );
 }
 
-function DoneOrb() {
-  const particles = Array.from({ length: 8 }, (_, i) => ({
-    angle: i * 45,
-    key: `particle-${i}`,
-  }));
-
-  return (
-    <motion.div
-      key="done"
-      variants={orbContainerVariants}
-      initial="initial"
-      animate="animate"
-      exit="exit"
-      className="relative h-16 w-16"
-    >
-      <motion.div
-        className="absolute inset-0 m-auto h-4 w-4 rounded-full bg-white"
-        initial={{ scale: 1, opacity: 1 }}
-        animate={{ scale: 0, opacity: 0 }}
-        transition={{ duration: 0.4, ease: [0.23, 1, 0.32, 1] }}
-      />
-      <AnimatePresence>
-        {particles.map((p) => (
-          <motion.div
-            key={p.key}
-            className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full bg-white"
-            variants={sparkleBurstVariants}
-            initial="initial"
-            animate="animate"
-            custom={p.angle}
-            style={{ x: "-50%", y: "-50%" }}
-          />
-        ))}
-      </AnimatePresence>
-    </motion.div>
-  );
-}
+const ORB_RENDERERS: Record<
+  LoadingStage,
+  ComponentType<{ orbConfig: OrbConfig }>
+> = {
+  [LoadingStage.THINKING]: ThinkingOrb,
+  [LoadingStage.ANALYZING]: AnalyzingOrb,
+  [LoadingStage.REMODELING]: RemodelingOrb,
+  [LoadingStage.CURATING]: CuratingOrb,
+};
 
 export function AIThinkingOrb({ orbConfig }: AIThinkingOrbProps) {
   const shouldReduceMotion = useReducedMotion();
 
   if (shouldReduceMotion) {
     return (
-      <div className="flex items-center justify-center h-32">
+      <div className="flex h-28 items-center justify-center" aria-hidden="true">
         <div
-          className={`h-16 w-16 rounded-full bg-gradient-to-br ${orbConfig.gradient}`}
-          style={{ boxShadow: `0 0 30px ${orbConfig.glowColor}` }}
+          className={`h-14 w-14 rounded-full bg-gradient-to-br ${orbConfig.gradient}`}
+          style={{ boxShadow: `0 0 24px ${orbConfig.glowColor}` }}
         />
       </div>
     );
   }
 
+  const ActiveOrb = ORB_RENDERERS[orbConfig.stage];
+
   return (
-    <div className="relative flex items-center justify-center h-32 w-full">
+    <div
+      className="relative flex h-28 w-full items-center justify-center"
+      aria-hidden="true"
+    >
       <AnimatePresence mode="wait">
-        {orbConfig.stage === LoadingStage.THINKING && (
-          <ThinkingOrb gradient={orbConfig.gradient} />
-        )}
-        {orbConfig.stage === LoadingStage.ANALYZING && (
-          <AnalyzingOrb gradient={orbConfig.gradient} />
-        )}
-        {orbConfig.stage === LoadingStage.REMODELING && (
-          <RemodelingOrb orbConfig={orbConfig} />
-        )}
-        {orbConfig.stage === LoadingStage.CURATING && (
-          <CuratingOrb gradient={orbConfig.gradient} />
-        )}
-        {orbConfig.stage === LoadingStage.DONE && <DoneOrb />}
+        <ActiveOrb key={orbConfig.stage} orbConfig={orbConfig} />
       </AnimatePresence>
 
-      <motion.div
-        className="absolute inset-0 rounded-full blur-3xl opacity-30 pointer-events-none"
-        animate={{
-          background: `radial-gradient(circle, ${orbConfig.glowColor}, transparent 70%)`,
-        }}
-        transition={{ duration: 0.6, ease: [0.23, 1, 0.32, 1] }}
-      />
+      {/* Cross-fading static radial halo (opacity-only, no gradient repaint) */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={`glow-${orbConfig.stage}`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 0.3 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.45, ease: "easeOut" }}
+          className="pointer-events-none absolute inset-0 rounded-full blur-3xl"
+          style={{
+            background: `radial-gradient(circle, ${orbConfig.glowColor}, transparent 68%)`,
+          }}
+        />
+      </AnimatePresence>
     </div>
   );
 }
