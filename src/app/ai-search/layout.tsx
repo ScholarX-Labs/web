@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import "./ai-search.css";
-import { Providers } from "@/components/ai-search/providers";
 import { requireSession } from "@/lib/dal";
 
 export const metadata: Metadata = {
@@ -15,5 +14,5 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   await requireSession();
-  return <Providers>{children}</Providers>;
+  return <>{children}</>;
 }
