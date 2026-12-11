@@ -2,6 +2,8 @@
   "nav": {
     "home": "الرئيسية",
     "about": "من نحن",
+    "bootcamp": "المعسكرات",
+    "summit": "القمة",
     "services": "الخدمات",
     "courses": "الدورات",
     "opportunities": "الفرص",
@@ -27,22 +29,24 @@
   },
   "header": {
     "mainNavigation": "التنقل الرئيسي",
-    "logoAlt": "شعار اسكولار اكس"
+    "logoAlt": "شعار اسكولار اكس",
+    "skipToContent": "تخطى إلى المحتوى الرئيسي"
   },
   "footer": {
     "platform": "المنصة",
+    "programs": "البرامج",
     "support": "الدعم",
     "contact": "تواصل معنا",
-    "unlockLineOne": "أطلق إمكاناتك",
+    "unlockLineOne": "اتخذ خطوتك التالية",
     "unlockLineTwo": "مع اسكولار اكس",
-    "tagline": "نمكّن النجاح الأكاديمي من خلال الدعم الشخصي والإرشاد",
+    "tagline": "اكتشف. استعد. أنجز.",
     "helpCenter": "مركز المساعدة",
     "termsOfService": "شروط الخدمة",
     "privacyPolicy": "سياسة الخصوصية",
     "cookiePolicy": "سياسة ملفات تعريف الارتباط",
     "copied": "تم النسخ!",
     "buildingWith": "نبني بشغف",
-    "since": "منذ 2024",
+    "since": "منذ 2022",
     "lightModeComingSoon": "الوضع الفاتح (قريباً)",
     "darkModeComingSoon": "الوضع الداكن (قريباً)",
     "upcomingFeature": "ميزة قادمة",
@@ -50,6 +54,7 @@
     "socialLinkedIn": "لينكدإن",
     "socialFacebook": "فيسبوك",
     "socialInstagram": "إنستغرام",
+    "socialWhatsApp": "واتساب",
     "copyright": "اسكولار اكس"
   }
 }
