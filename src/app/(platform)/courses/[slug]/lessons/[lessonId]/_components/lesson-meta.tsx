@@ -3,19 +3,34 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  ChevronLeft, ChevronRight, BookOpen, Clock,
-  Bookmark, MoreHorizontal, Check, Link2,
-  Flag, NotebookPen, Gauge, Plus, ListChecks
+  ChevronLeft,
+  ChevronRight,
+  BookOpen,
+  Clock,
+  Bookmark,
+  MoreHorizontal,
+  Check,
+  Link2,
+  Flag,
+  NotebookPen,
+  Gauge,
+  Plus,
+  ListChecks,
 } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { LessonTabs } from "./lesson-tabs";
 import { ResumePromptBanner } from "./resume-prompt-banner";
-import { AnimatedButton } from "@/components/ui/animated-button";
 import { ContextTooltip } from "@/components/ui/context-tooltip";
 import { useUILayoutStore } from "@/store/ui-layout-store";
-import { staggerContainer, staggerItem, scaleFade, metaFocusVariants } from "@/lib/motion-variants";
+import {
+  staggerContainer,
+  staggerItem,
+  scaleFade,
+  metaFocusVariants,
+} from "@/lib/motion-variants";
 import { zIndex } from "@/lib/design-tokens";
+import type { LearnerLessonResourceViewModel } from "@/domain/courses/lesson-resources/contracts/lesson-resource.types";
 
 interface LessonMetaProps {
   lessonId: string;
@@ -36,6 +51,7 @@ interface LessonMetaProps {
   hasTasks?: boolean;
   tasksCompleted?: boolean;
   onOpenTasks?: () => void;
+  resources?: LearnerLessonResourceViewModel[];
 }
 
 // ── Inline Toast ───────────────────────────────────────────────────────────────
@@ -44,15 +60,17 @@ function Toast({ message, visible }: { message: string; visible: boolean }) {
     <AnimatePresence>
       {visible && (
         <motion.div
-          initial={{ opacity: 0, y: 8, scale: 0.95 }}
+          role="status"
+          aria-live="polite"
+          initial={{ opacity: 0, y: 8, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 8, scale: 0.95 }}
-          transition={{ type: "spring", stiffness: 400, damping: 28 }}
-          className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/10 backdrop-blur-xl border border-white/20 text-white text-sm font-medium shadow-xl"
+          exit={{ opacity: 0, y: 8, scale: 0.96 }}
+          transition={{ duration: 0.2, ease: [0.2, 0.8, 0.2, 1] }}
+          className="fixed bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-2 rounded-full border border-white/15 bg-[#0C1324]/95 px-4 py-2.5 text-sm font-medium text-white shadow-xl backdrop-blur-xl"
           style={{ zIndex: zIndex.toast }}
         >
-          <Check className="w-4 h-4 text-emerald-400" />
-          {message}
+          <Check className="size-4 text-emerald-400" aria-hidden="true" />
+          <span>{message}</span>
         </motion.div>
       )}
     </AnimatePresence>
@@ -68,43 +86,74 @@ interface DropdownItem {
   danger?: boolean;
 }
 
-function MoreOptionsDropdown({ open, onClose, items }: {
-  open: boolean; onClose: () => void; items: DropdownItem[];
+function MoreOptionsDropdown({
+  open,
+  onClose,
+  items,
+}: {
+  open: boolean;
+  onClose: () => void;
+  items: DropdownItem[];
 }) {
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [open, onClose]);
+
   return (
     <AnimatePresence>
       {open && (
         <>
-          <div className="fixed inset-0" style={{ zIndex: zIndex.modal - 1 }} onClick={onClose} />
+          <div
+            className="fixed inset-0"
+            style={{ zIndex: zIndex.modal - 1 }}
+            onClick={onClose}
+          />
           <motion.div
+            role="menu"
             variants={scaleFade}
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute right-0 top-12 w-64 rounded-2xl overflow-hidden bg-[#0d1225]/95 backdrop-blur-2xl border border-white/10 shadow-[0_20px_60px_-10px_rgba(0,0,0,0.7)]"
+            className="absolute end-0 top-12 w-64 overflow-hidden rounded-2xl border border-white/12 bg-[#0C1324]/95 shadow-[0_20px_60px_-10px_rgba(0,0,0,0.7)] backdrop-blur-2xl"
             style={{ zIndex: zIndex.modal }}
           >
-            <div className="p-1.5 flex flex-col gap-0.5">
+            <div className="flex flex-col gap-0.5 p-1.5">
               {items.map((item) => (
                 <button
                   key={item.label}
-                  onClick={() => { item.onClick(); onClose(); }}
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    item.onClick();
+                    onClose();
+                  }}
                   className={cn(
-                    "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors group",
+                    "group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]",
                     item.danger
-                      ? "hover:bg-red-500/10 text-red-400/80 hover:text-red-400"
-                      : "hover:bg-white/[0.06] text-white/70 hover:text-white"
+                      ? "text-red-300 hover:bg-red-500/12 hover:text-red-200"
+                      : "text-slate-200 hover:bg-white/[0.08] hover:text-white",
                   )}
                 >
-                  <div className={cn(
-                    "w-7 h-7 rounded-lg flex items-center justify-center shrink-0",
-                    item.danger ? "bg-red-500/10" : "bg-white/5 group-hover:bg-white/10"
-                  )}>
+                  <div
+                    className={cn(
+                      "flex size-8 shrink-0 items-center justify-center rounded-lg",
+                      item.danger
+                        ? "bg-red-500/12"
+                        : "bg-white/[0.06] group-hover:bg-white/[0.12]",
+                    )}
+                  >
                     {item.icon}
                   </div>
                   <div className="flex flex-col">
                     <span className="text-xs font-semibold">{item.label}</span>
-                    <span className="text-[10px] opacity-50">{item.description}</span>
+                    <span className="text-[11px] text-slate-400">
+                      {item.description}
+                    </span>
                   </div>
                 </button>
               ))}
@@ -136,21 +185,23 @@ export function LessonMeta({
   hasTasks = false,
   tasksCompleted = false,
   onOpenTasks,
+  resources = [],
 }: LessonMetaProps) {
   const idx = Number(lessonIndex) || 0;
   const total = Number(totalLessons) || 1;
-  const progress = (idx / total) * 100;
+  const progress = Math.min(100, Math.max(0, (idx / total) * 100));
   const [isBookmarked, setIsBookmarked] = useState(false);
   const [showMoreOptions, setShowMoreOptions] = useState(false);
   const [toast, setToast] = useState({ visible: false, message: "" });
   const timerRef = useRef<number | null>(null);
-  const [activeTabOverride, setActiveTabOverride] = useState<"notes" | undefined>(undefined);
+  const [activeTabOverride, setActiveTabOverride] = useState<
+    "notes" | undefined
+  >(undefined);
   const [showResumePrompt, setShowResumePrompt] = useState(!!resumePoint);
   const { setNotesOverlayOpen, isFocusMode } = useUILayoutStore();
 
   const showToast = useCallback((message: string) => {
     setToast({ visible: true, message });
-    // Clear any existing timer to avoid clobbering concurrent toasts
     if (timerRef.current) {
       clearTimeout(timerRef.current);
     }
@@ -160,7 +211,6 @@ export function LessonMeta({
     }, 2500);
   }, []);
 
-  // Cleanup timer on unmount to avoid leaking timeouts
   useEffect(() => {
     return () => {
       if (timerRef.current) {
@@ -170,10 +220,13 @@ export function LessonMeta({
     };
   }, []);
 
-  // Ensure the resume prompt appears if resumePoint is loaded after mount.
   const prevResumePoint = useRef(resumePoint);
   useEffect(() => {
-    if (resumePoint != null && resumePoint !== prevResumePoint.current && !showResumePrompt) {
+    if (
+      resumePoint != null &&
+      resumePoint !== prevResumePoint.current &&
+      !showResumePrompt
+    ) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setShowResumePrompt(true);
       prevResumePoint.current = resumePoint;
@@ -190,20 +243,19 @@ export function LessonMeta({
 
   const moreOptions: DropdownItem[] = [
     {
-      icon: <Gauge className="w-3.5 h-3.5" />,
+      icon: <Gauge className="size-3.5" aria-hidden="true" />,
       label: "Playback Speed",
       description: "Adjust video playback rate",
       onClick: () => showToast("Use the player controls for speed"),
     },
     {
-      icon: <NotebookPen className="w-3.5 h-3.5" />,
+      icon: <NotebookPen className="size-3.5" aria-hidden="true" />,
       label: "Take Notes",
       description: "Open note-taking panel",
-      // Use overlay instead of tab switch
       onClick: () => setNotesOverlayOpen(true),
     },
     {
-      icon: <Link2 className="w-3.5 h-3.5" />,
+      icon: <Link2 className="size-3.5" aria-hidden="true" />,
       label: "Copy Link",
       description: "Copy lesson URL to clipboard",
       onClick: async () => {
@@ -220,7 +272,7 @@ export function LessonMeta({
       },
     },
     {
-      icon: <Flag className="w-3.5 h-3.5" />,
+      icon: <Flag className="size-3.5" aria-hidden="true" />,
       label: "Report Issue",
       description: "Flag a problem with this lesson",
       onClick: () => showToast("Report submitted — thank you!"),
@@ -247,7 +299,7 @@ export function LessonMeta({
       <motion.div
         variants={metaFocusVariants}
         animate={isFocusMode ? "hidden" : "visible"}
-        className="flex flex-col gap-10"
+        className="flex flex-col gap-8"
       >
         <motion.div
           variants={staggerContainer}
@@ -255,184 +307,232 @@ export function LessonMeta({
           animate="visible"
           className="flex flex-col gap-5"
         >
-        {/* ─── PROGRESS BAR ─── */}
-        <motion.div variants={staggerItem} className="flex flex-col gap-2.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30">Course Momentum</span>
-            <span className="text-xs font-bold text-blue-400 tabular-nums">
-              {idx} of {total} Lessons
-            </span>
-          </div>
-          <div className="h-1 w-full rounded-full bg-white/5 overflow-hidden">
-            <motion.div
-              className="h-full rounded-full bg-gradient-to-r from-blue-500 via-indigo-500 to-violet-500"
-              initial={{ width: 0 }}
-              animate={{ width: `${progress}%` }}
-              transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
-            />
-          </div>
-        </motion.div>
-
-        {/* ─── LESSON TITLE + ACTIONS ─── */}
-        <motion.div variants={staggerItem} className="flex items-start justify-between gap-6">
-          <div className="flex flex-col gap-3">
-              <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-6 h-6 rounded-full bg-blue-500/20 border border-blue-500/40">
-                <BookOpen className="w-3 h-3 text-blue-400" />
-              </div>
-              <span className="text-[10px] font-black uppercase tracking-[0.25em] text-blue-400/80">Episode {idx}</span>
-              {isCompleted && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/25 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.16em] text-emerald-300 shadow-[0_0_18px_rgba(16,185,129,0.12)]">
-                  <Check className="w-3 h-3" />
-                  Completed
-                </span>
-              )}
+          {/* ─── PROGRESS BAR ─── */}
+          <motion.div variants={staggerItem} className="flex flex-col gap-2">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-slate-400">
+                Course Progress
+              </span>
+              <span className="text-xs font-semibold text-sky-300 tabular-nums">
+                {idx} of {total} lessons
+              </span>
             </div>
-            <h1 className="text-3xl lg:text-4xl xl:text-5xl font-black tracking-tighter text-white leading-[0.95] drop-shadow-sm">
-              {title}
-            </h1>
-          </div>
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
+              <motion.div
+                className="h-full rounded-full bg-linear-to-r from-[#3399cc] to-[#5ec4f2]"
+                initial={{ width: 0 }}
+                animate={{ width: `${progress}%` }}
+                transition={{
+                  duration: 0.7,
+                  ease: [0.22, 1, 0.36, 1],
+                  delay: 0.1,
+                }}
+              />
+            </div>
+          </motion.div>
 
-          {/* Action Buttons — Spatial Glass Icons */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <ContextTooltip content={isBookmarked ? "Saved" : "Save Lesson"}>
-              <AnimatedButton
-                onClick={handleBookmark}
-                className={cn(
-                  "w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-500 shadow-lg",
-                  isBookmarked
-                    ? "bg-blue-600 text-white shadow-blue-500/20"
-                    : "bg-white/5 hover:bg-white/10 text-white/40 border border-white/10"
+          {/* ─── LESSON TITLE + ACTIONS ─── */}
+          <motion.div
+            variants={staggerItem}
+            className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start sm:gap-6"
+          >
+            <div className="flex flex-col gap-3 text-start">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <div className="flex size-6 items-center justify-center rounded-full border border-[#3399cc]/40 bg-[#3399cc]/15">
+                  <BookOpen
+                    className="size-3 text-sky-300"
+                    aria-hidden="true"
+                  />
+                </div>
+                <span className="text-xs font-bold uppercase tracking-[0.18em] text-sky-300">
+                  Lesson {idx}
+                </span>
+                {isCompleted && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.12em] text-emerald-300">
+                    <Check className="size-3" aria-hidden="true" />
+                    <span>Completed</span>
+                  </span>
                 )}
-              >
-                <Bookmark className={cn("w-5 h-5", isBookmarked && "fill-current")} />
-              </AnimatedButton>
-            </ContextTooltip>
+              </div>
+              <h1 className="text-2xl font-extrabold tracking-tight leading-[1.15] text-white sm:text-3xl lg:text-[2.25rem]">
+                {title}
+              </h1>
+            </div>
 
-            <ContextTooltip content="Quick Note">
-              <AnimatedButton
-                onClick={() => setNotesOverlayOpen(true)}
-                className="w-11 h-11 rounded-2xl bg-white/5 hover:bg-white/10 text-white/40 border border-white/10 flex items-center justify-center transition-all duration-500"
-              >
-                <Plus className="w-5 h-5 group-hover:scale-110 transition-transform" />
-              </AnimatedButton>
-            </ContextTooltip>
-
-
-            {hasTasks && (
-              <ContextTooltip content="Lesson Tasks">
-                <AnimatedButton
-                  onClick={() => onOpenTasks?.()}
+            {/* Action Buttons — Tactile Dark Glass Controls */}
+            <div className="flex shrink-0 items-center gap-2">
+              <ContextTooltip content={isBookmarked ? "Saved" : "Save Lesson"}>
+                <button
+                  type="button"
+                  aria-label={isBookmarked ? "Remove bookmark" : "Save lesson"}
+                  aria-pressed={isBookmarked}
+                  onClick={handleBookmark}
                   className={cn(
-                    "relative w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-500 shadow-lg",
-                    tasksCompleted
-                      ? "bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 shadow-emerald-500/10"
-                      : "bg-indigo-600 text-white shadow-indigo-500/20"
+                    "sx-btn flex size-11 items-center justify-center rounded-2xl border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]",
+                    isBookmarked
+                      ? "border-[#3399cc] bg-[#3399cc] text-white"
+                      : "border-white/12 bg-white/[0.06] text-slate-300 hover:bg-white/[0.12] hover:text-white",
                   )}
                 >
-                  {tasksCompleted ? (
-                    <Check className="w-5 h-5" />
-                  ) : (
-                    <ListChecks className="w-5 h-5" />
-                  )}
-                  {!tasksCompleted && (
-                    <span className="absolute -top-1 -right-1 flex h-3 w-3">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-indigo-400 opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-3 w-3 bg-indigo-500 border-2 border-[hsl(222.2,84%,4.9%)]"></span>
-                    </span>
-                  )}
-                </AnimatedButton>
+                  <Bookmark
+                    className={cn("size-4", isBookmarked && "fill-current")}
+                    aria-hidden="true"
+                  />
+                </button>
               </ContextTooltip>
+
+              <ContextTooltip content="Quick Note">
+                <button
+                  type="button"
+                  aria-label="Open quick note"
+                  onClick={() => setNotesOverlayOpen(true)}
+                  className="sx-btn flex size-11 items-center justify-center rounded-2xl border border-white/12 bg-white/[0.06] text-slate-300 transition-colors duration-200 hover:bg-white/[0.12] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
+                >
+                  <Plus className="size-4" aria-hidden="true" />
+                </button>
+              </ContextTooltip>
+
+              {hasTasks && (
+                <ContextTooltip content="Lesson Tasks">
+                  <button
+                    type="button"
+                    aria-label={
+                      tasksCompleted
+                        ? "View completed lesson tasks"
+                        : "Open lesson tasks"
+                    }
+                    onClick={() => onOpenTasks?.()}
+                    className={cn(
+                      "sx-btn relative flex size-11 items-center justify-center rounded-2xl border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]",
+                      tasksCompleted
+                        ? "border-emerald-500/30 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/20"
+                        : "border-[#3399cc] bg-[#3399cc] text-white hover:bg-[#2980b3]",
+                    )}
+                  >
+                    {tasksCompleted ? (
+                      <Check className="size-4" aria-hidden="true" />
+                    ) : (
+                      <ListChecks className="size-4" aria-hidden="true" />
+                    )}
+                    {!tasksCompleted && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -end-1 -top-1 size-2.5 rounded-full border-2 border-[#060A14] bg-[#ff6a3a]"
+                      />
+                    )}
+                  </button>
+                </ContextTooltip>
+              )}
+
+              <ContextTooltip content="More Options">
+                <div className="relative">
+                  <button
+                    type="button"
+                    aria-label="More lesson options"
+                    aria-expanded={showMoreOptions}
+                    aria-haspopup="menu"
+                    onClick={() => setShowMoreOptions((v) => !v)}
+                    className={cn(
+                      "sx-btn flex size-11 items-center justify-center rounded-2xl border transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]",
+                      showMoreOptions
+                        ? "border-white/25 bg-white/15 text-white"
+                        : "border-white/12 bg-white/[0.06] text-slate-300 hover:bg-white/[0.12] hover:text-white",
+                    )}
+                  >
+                    <MoreHorizontal className="size-4" aria-hidden="true" />
+                  </button>
+                  <MoreOptionsDropdown
+                    open={showMoreOptions}
+                    onClose={() => setShowMoreOptions(false)}
+                    items={moreOptions}
+                  />
+                </div>
+              </ContextTooltip>
+            </div>
+          </motion.div>
+
+          {/* ─── Stats Strip ─── */}
+          <motion.div
+            variants={staggerItem}
+            className="flex flex-wrap items-center gap-4 text-xs font-semibold text-slate-300"
+          >
+            <div className="inline-flex items-center gap-1.5">
+              <Clock className="size-3.5 text-slate-400" aria-hidden="true" />
+              <span className="tabular-nums">{duration}</span>
+            </div>
+            <span className="size-1 rounded-full bg-white/20" aria-hidden="true" />
+            <div className="inline-flex items-center gap-2 text-slate-300">
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "size-1.5 rounded-full",
+                  isCompleted ? "bg-emerald-400" : "bg-[#3399cc]",
+                )}
+              />
+              <span>{isCompleted ? "Completed" : "Self-Paced"}</span>
+            </div>
+          </motion.div>
+
+          {/* ─── TABS ─── */}
+          <motion.div variants={staggerItem} className="mt-2">
+            <LessonTabs
+              lessonId={lessonId}
+              courseSlug={courseSlug}
+              description={description}
+              content={content}
+              resources={resources}
+              initialTab={activeTabOverride}
+              onTabChange={() => setActiveTabOverride(undefined)}
+            />
+          </motion.div>
+
+          {/* ─── PREV / NEXT NAVIGATION ─── */}
+          <motion.div
+            variants={staggerItem}
+            className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2"
+          >
+            {prevLessonId ? (
+              <Link
+                href={`/courses/${courseSlug}/lessons/${prevLessonId}`}
+                className="sx-card-lift group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-start hover:border-white/20 hover:bg-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
+              >
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-slate-300 transition-transform duration-150 group-hover:-translate-x-[3px] group-hover:text-white rtl:rotate-180 rtl:group-hover:translate-x-[3px]">
+                  <ChevronLeft className="size-5" aria-hidden="true" />
+                </div>
+                <div className="flex min-w-0 flex-col">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-slate-400">
+                    Previous
+                  </span>
+                  <span className="truncate text-sm font-semibold text-slate-200 group-hover:text-white">
+                    {prevLessonTitle ?? "Back"}
+                  </span>
+                </div>
+              </Link>
+            ) : (
+              <div className="hidden sm:block" />
             )}
 
-            <ContextTooltip content="More Options">
-              <div className="relative">
-                <AnimatedButton
-                  onClick={() => setShowMoreOptions((v) => !v)}
-                  className={cn(
-                    "w-11 h-11 rounded-2xl flex items-center justify-center transition-all duration-500 border border-white/10",
-                    showMoreOptions ? "bg-white/20 text-white" : "bg-white/5 hover:bg-white/10 text-white/40"
-                  )}
-                >
-                  <MoreHorizontal className="w-5 h-5" />
-                </AnimatedButton>
-                <MoreOptionsDropdown
-                  open={showMoreOptions}
-                  onClose={() => setShowMoreOptions(false)}
-                  items={moreOptions}
-                />
-              </div>
-            </ContextTooltip>
-          </div>
-        </motion.div>
-
-        {/* ─── Stats Badges ─── */}
-        <motion.div variants={staggerItem} className="flex flex-wrap gap-4 items-center">
-          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-white/40 py-1 border-b border-white/10">
-            <Clock className="w-3.5 h-3.5" />
-            {duration}
-          </div>
-          <div className="w-1 h-1 rounded-full bg-white/20" />
-          <div className="flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-emerald-400 py-1">
-            <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            Live Learning
-          </div>
-        </motion.div>
-
-        {/* ─── TABS ─── */}
-        <motion.div variants={staggerItem} className="mt-4">
-          <LessonTabs
-            lessonId={lessonId}
-            courseSlug={courseSlug}
-            description={description}
-            content={content}
-            initialTab={activeTabOverride}
-            onTabChange={() => setActiveTabOverride(undefined)}
-          />
-        </motion.div>
-
-        {/* ─── PREV / NEXT NAVIGATION ─── */}
-        <motion.div variants={staggerItem} className="grid grid-cols-2 gap-4 mt-4">
-          {prevLessonId ? (
-            <Link
-              href={`/courses/${courseSlug}/lessons/${prevLessonId}`}
-              className="group relative flex items-center gap-4 rounded-3xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/10 p-5 transition-all duration-500 overflow-hidden"
-            >
-              <div className="absolute inset-0 bg-gradient-to-r from-blue-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
-              <div className="relative z-10 w-10 h-10 rounded-2xl bg-white/5 flex items-center justify-center shrink-0 group-hover:bg-blue-500/20 group-hover:text-blue-400 transition-all">
-                <ChevronLeft className="w-5 h-5" />
-              </div>
-              <div className="relative z-10 flex flex-col min-w-0">
-                <span className="text-[10px] font-black uppercase tracking-widest text-white/30">Previous</span>
-                <span className="text-sm font-bold text-white/70 group-hover:text-white truncate">
-                  {prevLessonTitle ?? "Back"}
-                </span>
-              </div>
-            </Link>
-          ) : (
-            <div />
-          )}
-
-          {nextLessonId && (
-            <Link
-              href={`/courses/${courseSlug}/lessons/${nextLessonId}`}
-              className="group relative flex items-center justify-end gap-4 rounded-3xl bg-[#101428] border border-blue-500/20 p-5 transition-all duration-500 overflow-hidden"
-            >
-              <div className="absolute inset-0 bg-gradient-to-br from-blue-600/20 to-violet-600/10 opacity-40 group-hover:opacity-70 transition-opacity" />
-              <div className="relative z-10 flex flex-col items-end min-w-0">
-                <span className="text-[10px] font-black uppercase tracking-widest text-blue-400/80">Next Up</span>
-                <span className="text-sm font-bold text-white group-hover:scale-[1.02] origin-right transition-transform truncate">
-                  {nextLessonTitle ?? "Continue"}
-                </span>
-              </div>
-              <div className="relative z-10 w-10 h-10 rounded-2xl bg-blue-600 text-white flex items-center justify-center shrink-0 shadow-[0_0_20px_rgba(37,99,235,0.4)] group-hover:shadow-[0_0_30px_rgba(37,99,235,0.6)] group-hover:scale-110 transition-all">
-                <ChevronRight className="w-5 h-5" />
-              </div>
-            </Link>
-          )}
+            {nextLessonId && (
+              <Link
+                href={`/courses/${courseSlug}/lessons/${nextLessonId}`}
+                className="sx-card-lift group relative flex items-center justify-between gap-4 overflow-hidden rounded-2xl border border-[#3399cc]/35 bg-[#0E1A30] p-5 text-end hover:border-[#3399cc]/60 hover:bg-[#12223E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
+              >
+                <div className="flex min-w-0 flex-1 flex-col items-end">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-sky-300">
+                    Next Up
+                  </span>
+                  <span className="max-w-full truncate text-sm font-semibold text-white">
+                    {nextLessonTitle ?? "Continue"}
+                  </span>
+                </div>
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-[#3399cc] text-white transition-transform duration-150 group-hover:translate-x-[3px] group-hover:bg-[#2980b3] rtl:rotate-180 rtl:group-hover:-translate-x-[3px]">
+                  <ChevronRight className="size-5" aria-hidden="true" />
+                </div>
+              </Link>
+            )}
+          </motion.div>
         </motion.div>
       </motion.div>
-    </motion.div>
-  </>
-);
+    </>
+  );
 }
