@@ -1,232 +1,110 @@
 /**
- * Framer Motion animation variants for AI Search page
- * Apple-level premium animations with physics-based easing
+ * Framer Motion variants for AI Search.
+ * Follows Apple HIG / ProMotion guidelines:
+ * - Compositor-only properties (transform, opacity).
+ * - Decisive ease-out curves ([0.22, 1, 0.36, 1]) and faster exits than entrances.
+ * - No layout-thrashing width/height/borderRadius/boxShadow animations.
  */
 
-import { Variants } from "framer-motion";
+import type { Variants } from "framer-motion";
 
-// Hero Section Animations
-export const heroContainerVariants: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.15,
-      delayChildren: 0.1,
-    },
-  },
-};
+export const APPLE_EASE_OUT = [0.22, 1, 0.36, 1] as const;
 
-export const heroItemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.8,
-      ease: [0.23, 1, 0.32, 1], // cubic-bezier easing (smooth)
-    },
-  },
-};
-
-export const searchCardVariants: Variants = {
-  hidden: { opacity: 0, scale: 0.95, y: 20 },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: {
-      duration: 0.6,
-      ease: [0.23, 1, 0.32, 1],
-      delay: 0.2,
-    },
-  },
-};
-
-// Results Container Animation
 export const resultsContainerVariants: Variants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.08,
-      delayChildren: 0.1,
+      staggerChildren: 0.05,
+      delayChildren: 0.04,
     },
   },
 };
 
-// Individual Card Animations
 export const cardVariants: Variants = {
-  hidden: { opacity: 0, y: 30, scale: 0.9 },
+  hidden: { opacity: 0, y: 16, scale: 0.98 },
   visible: {
     opacity: 1,
     y: 0,
     scale: 1,
     transition: {
-      duration: 0.5,
-      ease: [0.23, 1, 0.32, 1],
-    },
-  },
-  hover: {
-    y: -8,
-    boxShadow: "0 20px 60px rgba(51, 153, 204, 0.15)",
-    transition: {
-      duration: 0.3,
-      ease: "easeOut",
-    },
-  },
-  tap: {
-    scale: 0.98,
-    transition: { duration: 0.2 },
-  },
-};
-
-// Button Animations
-export const buttonVariants: Variants = {
-  rest: {
-    scale: 1,
-  },
-  hover: {
-    scale: 1.05,
-    transition: {
-      duration: 0.2,
-      ease: "easeOut",
-    },
-  },
-  tap: {
-    scale: 0.95,
-    transition: { duration: 0.1 },
-  },
-};
-
-// Chip/Tag Animations
-export const chipVariants: Variants = {
-  hidden: { opacity: 0, x: -10 },
-  visible: {
-    opacity: 1,
-    x: 0,
-    transition: {
-      duration: 0.4,
-      ease: "easeOut",
-    },
-  },
-  hover: {
-    backgroundColor: "var(--scholar-blue)",
-    color: "#fff",
-    scale: 1.05,
-    transition: {
-      duration: 0.2,
-      ease: "easeOut",
-    },
-  },
-  tap: {
-    scale: 0.95,
-  },
-};
-
-// Loading Skeleton
-export const skeletonVariants: Variants = {
-  animate: {
-    backgroundPosition: ["200% center", "-200% center"],
-    transition: {
-      duration: 2,
-      repeat: Infinity,
-      ease: "linear",
+      duration: 0.36,
+      ease: APPLE_EASE_OUT,
     },
   },
 };
 
-// Empty State Animation
 export const emptyStateVariants: Variants = {
-  hidden: { opacity: 0, y: 40 },
+  hidden: { opacity: 0, y: 20 },
   visible: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.6,
-      ease: [0.23, 1, 0.32, 1],
+      duration: 0.4,
+      ease: APPLE_EASE_OUT,
     },
   },
 };
 
-// Floating Animation for Elements
-export const floatingVariants: Variants = {
-  animate: {
-    y: [-8, 8, -8],
-    transition: {
-      duration: 4,
-      repeat: Infinity,
-      ease: "easeInOut",
-    },
-  },
-};
+export const APPLE_FLUID_EASE = [0.32, 0.72, 0, 1] as const;
 
-// Badge/Tag Pulse
-export const pulseVariants: Variants = {
-  animate: {
-    opacity: [1, 0.8, 1],
-    scale: [1, 1.02, 1],
-    transition: {
-      duration: 2,
-      repeat: Infinity,
-      ease: "easeInOut",
-    },
-  },
-};
-
-// Icon Rotate Animation
-export const rotateVariants: Variants = {
-  animate: {
-    rotate: 360,
-    transition: {
-      duration: 2,
-      repeat: Infinity,
-      ease: "linear",
-    },
-  },
-};
-
-// Smooth Page Transition
-export const pageTransitionVariants: Variants = {
-  initial: { opacity: 0, y: 10 },
+export const modalOverlayVariants: Variants = {
+  initial: { opacity: 0 },
   animate: {
     opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.4,
-      ease: [0.23, 1, 0.32, 1],
-    },
+    transition: { duration: 0.28, ease: APPLE_FLUID_EASE },
   },
   exit: {
     opacity: 0,
-    y: 10,
-    transition: { duration: 0.3 },
+    transition: { duration: 0.2, ease: "easeIn" },
   },
 };
 
-// =====================================================
-// LOADING STATE ANIMATIONS
-// =====================================================
-
-// Orb base variants — used by AIThinkingOrb via AnimatePresence
-export const orbContainerVariants: Variants = {
-  initial: { opacity: 0, scale: 0.8 },
+export const modalPanelVariants: Variants = {
+  initial: { opacity: 0, scale: 0.92, y: 24 },
   animate: {
     opacity: 1,
     scale: 1,
-    transition: { duration: 0.5, ease: [0.23, 1, 0.32, 1] },
+    y: 0,
+    transition: { duration: 0.44, ease: APPLE_FLUID_EASE },
   },
   exit: {
     opacity: 0,
-    scale: 0,
-    transition: { duration: 0.4, ease: [0.23, 1, 0.32, 1] },
+    scale: 0.94,
+    y: 16,
+    transition: { duration: 0.24, ease: "easeIn" },
   },
 };
 
-// Orb breathing pulse for THINKING stage
+export const orbContainerVariants: Variants = {
+  initial: { opacity: 0, scale: 0.88 },
+  animate: {
+    opacity: 1,
+    scale: 1,
+    transition: { duration: 0.35, ease: APPLE_EASE_OUT },
+  },
+  exit: {
+    opacity: 0,
+    scale: 0.88,
+    transition: { duration: 0.2, ease: "easeIn" },
+  },
+};
+
 export const orbPulseVariants: Variants = {
   animate: {
+    scale: [1, 1.07, 1],
+    transition: {
+      duration: 2.8,
+      repeat: Infinity,
+      ease: "easeInOut",
+    },
+  },
+};
+
+export const orbRemodelVariants: Variants = {
+  animate: {
     scale: [1, 1.08, 1],
+    rotate: [0, 8, -8, 0],
     transition: {
       duration: 3,
       repeat: Infinity,
@@ -235,74 +113,34 @@ export const orbPulseVariants: Variants = {
   },
 };
 
-// Orb morphing for REMODELING stage
-export const orbMorphVariants: Variants = {
-  animate: {
-    borderRadius: ["50%", "35%", "50%"],
-    scaleX: [1, 1.3, 1],
-    transition: {
-      duration: 3,
-      repeat: Infinity,
-      ease: "easeInOut",
-    },
-  },
-};
-
-// Stage text variants — cross-fade between stages
 export const stageTextVariants: Variants = {
-  initial: { opacity: 0, y: 6 },
+  initial: { opacity: 0, y: 4 },
   animate: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.3, ease: [0.23, 1, 0.32, 1] },
+    transition: { duration: 0.2, ease: APPLE_EASE_OUT },
   },
   exit: {
     opacity: 0,
-    y: -6,
-    transition: { duration: 0.2 },
+    y: -4,
+    transition: { duration: 0.14, ease: "easeIn" },
   },
 };
 
-// Progress bar variants
-export const progressBarVariants: Variants = {
-  initial: { width: "0%" },
-  animate: (progress: number) => ({
-    width: `${progress * 100}%`,
-    transition: { duration: 0.8, ease: [0.23, 1, 0.32, 1] },
-  }),
-};
-
-// Shimmer card entrance + exit variants
 export const shimmerCardVariants: Variants = {
-  initial: { opacity: 0, y: 20 },
-  animate: (delay: number) => ({
+  initial: { opacity: 0, y: 14 },
+  animate: (delaySeconds: number) => ({
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.5,
-      delay,
-      ease: [0.23, 1, 0.32, 1],
+      duration: 0.35,
+      delay: delaySeconds,
+      ease: APPLE_EASE_OUT,
     },
   }),
   exit: {
     opacity: 0,
-    y: -10,
-    transition: { duration: 0.3 },
-  },
-};
-
-// Sparkle burst for DONE stage particles
-export const sparkleBurstVariants: Variants = {
-  initial: { scale: 0, opacity: 1, x: 0, y: 0 },
-  animate: (angle: number) => {
-    const distance = 40;
-    const rad = (angle * Math.PI) / 180;
-    return {
-      scale: [0, 1.2, 0],
-      opacity: [1, 1, 0],
-      x: Math.cos(rad) * distance,
-      y: Math.sin(rad) * distance,
-      transition: { duration: 0.6, ease: [0.23, 1, 0.32, 1] },
-    };
+    y: -8,
+    transition: { duration: 0.18 },
   },
 };
