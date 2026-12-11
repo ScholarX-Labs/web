@@ -1,194 +1,154 @@
 "use client";
 
-import { SearchResult } from "@/lib/ai-search/types";
-import { Badge } from "@/components/ai-search/ui/badge";
+import { memo, useRef } from "react";
+import { motion } from "framer-motion";
 import { useTranslations } from "next-intl";
 import { Calendar, DollarSign, ArrowRight, Star } from "lucide-react";
-import { motion } from "framer-motion";
-import { cardVariants, buttonVariants } from "@/lib/ai-search-animations";
-import { useState } from "react";
+import { Badge } from "@/components/ui/badge";
+import type { SearchResult } from "@/lib/ai-search/types";
+import { getOpportunityCategory } from "@/lib/ai-search/utils";
+import { cardVariants } from "@/lib/ai-search-animations";
+import { cn } from "@/lib/utils";
 
 interface ScholarshipCardProps {
   result: SearchResult;
-  onViewDetails: (result: SearchResult) => void;
+  onViewDetails: (
+    result: SearchResult,
+    originRect: DOMRect,
+    triggerElement: HTMLElement,
+  ) => void;
   isSelected?: boolean;
 }
 
-function getCategory(result: SearchResult): string | null {
-  if (result.category) return result.category;
-  if (result.tags && result.tags.length > 0) return result.tags[0];
-  return null;
-}
-
-export function ScholarshipCard({
+export const ScholarshipCard = memo(function ScholarshipCard({
   result,
   onViewDetails,
   isSelected = false,
 }: ScholarshipCardProps) {
   const t = useTranslations("aiSearch.card");
-  const category = getCategory(result);
-  const [isHovered, setIsHovered] = useState(false);
+  const cardRef = useRef<HTMLElement | null>(null);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const category = getOpportunityCategory(result);
+  const secondaryTag =
+    result.tags && result.tags.length > 1 ? result.tags[1] : null;
+
+  function handleOpen() {
+    const cardElement = cardRef.current;
+    const triggerElement = triggerRef.current;
+    if (!cardElement || !triggerElement) return;
+    onViewDetails(result, cardElement.getBoundingClientRect(), triggerElement);
+  }
 
   return (
-    <motion.div
+    <motion.article
+      ref={cardRef}
+      layout="position"
       variants={cardVariants}
-      whileHover="hover"
-      whileTap="tap"
-      onHoverStart={() => setIsHovered(true)}
-      onHoverEnd={() => setIsHovered(false)}
-      onClick={() => onViewDetails(result)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onViewDetails(result);
-        }
-      }}
-      role="button"
-      tabIndex={0}
-      className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-sm rounded-2xl border flex flex-col h-full min-h-[280px] overflow-hidden hover:cursor-pointer transition-all duration-300 group relative"
-      style={{
-        borderColor: isSelected
-          ? "rgba(51, 153, 204, 0.6)"
-          : "rgba(255, 255, 255, 0.2)",
-        boxShadow: isSelected
-          ? "0 0 0 2px rgba(51, 153, 204, 0.3), 0 20px 60px rgba(51, 153, 204, 0.15)"
-          : isHovered
-          ? "0 20px 60px rgba(51, 153, 204, 0.15)"
-          : "0 4px 20px rgba(0, 0, 0, 0.05)",
-      }}
-    >
-      {/* Gradient border effect on hover / selected */}
-      {(isHovered || isSelected) && (
-        <motion.div
-          layoutId={isSelected ? `selected-${result.id}` : undefined}
-          className="absolute inset-0 rounded-2xl pointer-events-none"
-          style={{
-            background:
-              "linear-gradient(135deg, rgba(51, 153, 204, 0.2), transparent)",
-          }}
-        />
+      className={cn(
+        "group relative flex h-full min-h-[268px] flex-col overflow-hidden rounded-2xl border bg-card shadow-xs",
+        "transition-[opacity,transform,box-shadow,border-color] duration-200 ease-out",
+        "hover:-translate-y-0.5 hover:border-scholar-blue/45 hover:shadow-md",
+        "has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-scholar-blue has-[:focus-visible]:ring-offset-2 has-[:focus-visible]:ring-offset-background",
+        isSelected
+          ? "border-scholar-blue opacity-30 ring-2 ring-scholar-blue/25"
+          : "border-border/80",
       )}
-
+    >
       {/* Top: category badge + match % */}
-      <div className="flex items-start justify-between px-5 pt-5 pb-3 relative z-10">
+      <div className="flex items-start justify-between gap-2 px-5 pb-3 pt-5">
         <div className="flex flex-wrap gap-1.5">
           {category && (
-            <motion.div
-              initial={{ scale: 0.8, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              transition={{ delay: 0.1 }}
+            <Badge
+              variant="outline"
+              className="h-auto rounded-full border-scholar-blue/30 bg-scholar-blue/10 px-3 py-1 text-[11px] font-semibold text-scholar-blue-dark dark:text-sky-300"
             >
-              <Badge className="text-[11px] font-semibold px-3 py-1 rounded-full h-auto bg-gradient-to-r from-scholar-blue/20 to-purple-500/10 border border-scholar-blue/30 text-scholar-blue">
-                {category}
-              </Badge>
-            </motion.div>
+              {category}
+            </Badge>
           )}
-          {result.tags &&
-            result.tags.slice(1, 2).map((tag) => (
-              <motion.div
-                key={tag}
-                initial={{ scale: 0.8, opacity: 0 }}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ delay: 0.15 }}
-              >
-                <Badge className="text-[11px] font-medium px-2.5 py-0.5 rounded-full h-auto bg-purple-100/80 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border border-purple-200/50 dark:border-purple-800/50">
-                  {tag}
-                </Badge>
-              </motion.div>
-            ))}
+          {secondaryTag && (
+            <Badge
+              variant="secondary"
+              className="h-auto rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+            >
+              {secondaryTag}
+            </Badge>
+          )}
         </div>
 
-        {result.match_percentage && (
-          <motion.div
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: "spring", delay: 0.2 }}
-            className="flex items-center gap-1 px-3 py-1 rounded-full bg-green-100/80 dark:bg-green-900/30"
-          >
-            <Star className="w-3.5 h-3.5 fill-green-600 text-green-600" />
-            <span className="text-xs font-semibold text-green-700 dark:text-green-300">
+        {result.match_percentage != null && (
+          <div className="flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-1 text-emerald-700 dark:text-emerald-300">
+            <Star
+              className="size-3.5 fill-current"
+              aria-hidden="true"
+            />
+            <span className="text-xs font-semibold tabular-nums">
               {Math.round(result.match_percentage)}%
             </span>
-          </motion.div>
+          </div>
         )}
       </div>
 
-      {/* Content */}
-      <div className="px-5 flex-1 flex flex-col gap-3 relative z-10">
+      {/* Content — single stretched button covers the entire card surface */}
+      <div className="flex flex-1 flex-col gap-3 px-5">
         <div>
-          <motion.h3
-            initial={{ opacity: 0, y: 5 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 }}
-            className="font-bold text-base text-foreground leading-snug mb-1.5 group-hover:text-scholar-blue transition-colors"
-          >
-            {result.title}
-          </motion.h3>
-          <motion.p
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.1 }}
-            className="text-sm text-muted-foreground leading-relaxed line-clamp-2"
-          >
-            {result.description}
-          </motion.p>
+          <h3 className="mb-1.5 text-base font-bold leading-snug text-foreground">
+            <button
+              ref={triggerRef}
+              type="button"
+              onClick={handleOpen}
+              className="cursor-pointer text-start transition-colors duration-150 after:absolute after:inset-0 after:z-10 after:rounded-2xl group-hover:text-scholar-blue focus-visible:outline-none"
+            >
+              {result.title}
+            </button>
+          </h3>
+          {result.description && (
+            <p className="line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+              {result.description}
+            </p>
+          )}
         </div>
 
-        <motion.div
-          className="flex flex-col gap-2 text-sm"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.15 }}
-        >
+        {/* Static funding and deadline metadata */}
+        <div className="flex flex-col gap-2 text-sm">
           {(result.fundingLevel || result.funding) && (
-            <motion.div
-              className="flex items-center gap-2 text-foreground/80 group-hover:text-scholar-blue transition-colors"
-              whileHover={{ x: 4 }}
-            >
-              <div className="p-1.5 rounded-lg bg-scholar-blue/10">
-                <DollarSign className="w-4 h-4 text-scholar-blue" />
+            <div className="flex items-center gap-2 text-foreground/85">
+              <div className="rounded-lg bg-scholar-blue/10 p-1.5">
+                <DollarSign
+                  className="size-4 text-scholar-blue"
+                  aria-hidden="true"
+                />
               </div>
               <span className="font-semibold">
                 {result.fundingLevel || result.funding}
               </span>
-            </motion.div>
+            </div>
           )}
           {result.deadline && (
-            <motion.div
-              className="flex items-center gap-2 text-foreground/80 group-hover:text-scholar-blue transition-colors"
-              whileHover={{ x: 4 }}
-            >
-              <div className="p-1.5 rounded-lg bg-scholar-blue/10">
-                <Calendar className="w-4 h-4 text-scholar-blue" />
+            <div className="flex items-center gap-2 text-foreground/85">
+              <div className="rounded-lg bg-scholar-blue/10 p-1.5">
+                <Calendar
+                  className="size-4 text-scholar-blue"
+                  aria-hidden="true"
+                />
               </div>
-              <span className="text-xs">{t("deadline", { date: result.deadline })}</span>
-            </motion.div>
+              <span className="text-xs">
+                {t("deadline", { date: result.deadline })}
+              </span>
+            </div>
           )}
-        </motion.div>
+        </div>
       </div>
 
-      {/* Bottom: View Details button */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 0.2 }}
-        className="px-5 pb-5 pt-3 relative z-10"
-      >
-        <motion.button
-          variants={buttonVariants}
-          initial="rest"
-          whileHover="hover"
-          whileTap="tap"
-          onClick={(e) => {
-            e.stopPropagation();
-            onViewDetails(result);
-          }}
-          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-gradient-to-r from-scholar-blue/10 to-purple-500/10 text-scholar-blue font-semibold hover:from-scholar-blue/20 hover:to-purple-500/20 border border-scholar-blue/20 transition-all group/btn"
+      {/* Bottom visual CTA indicator (stretched button above handles all clicks/focus) */}
+      <div className="pointer-events-none px-5 pb-5 pt-4">
+        <span
+          aria-hidden="true"
+          className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-scholar-blue/25 bg-scholar-blue/8 py-2 text-sm font-semibold text-scholar-blue-dark transition-colors duration-150 group-hover:bg-scholar-blue/15 dark:text-sky-300"
         >
-          {t("viewDetails")}
-          <ArrowRight className="w-4 h-4 group-hover/btn:translate-x-1 transition-transform" />
-        </motion.button>
-      </motion.div>
-    </motion.div>
+          <span>{t("viewDetails")}</span>
+          <ArrowRight className="size-4 transition-transform duration-150 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
+        </span>
+      </div>
+    </motion.article>
   );
-}
+});
