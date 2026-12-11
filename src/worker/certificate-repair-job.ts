@@ -1,4 +1,8 @@
 /**
+ * @deprecated Legacy Azure Container Apps repair job.
+ * Retained only for the 1-release rollback window while
+ * `CERTIFICATE_LEGACY_OUTBOX_ENABLED=true` is supported.
+ *
  * Certificate Repair / Requeue Job
  *
  * Runs on a 5-minute timer to re-enqueue:
