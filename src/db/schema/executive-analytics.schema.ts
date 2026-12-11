@@ -21,7 +21,8 @@ export type ExecutiveAnalyticsEventType =
   | "ai_search"
   | "opportunity_apply_click"
   | "opportunity_link_check"
-  | "ai_feedback";
+  | "ai_feedback"
+  | "lesson_resource_click";
 
 export type ExecutiveFreshnessStatus =
   | "current"
