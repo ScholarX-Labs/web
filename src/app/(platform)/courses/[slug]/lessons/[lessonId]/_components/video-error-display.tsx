@@ -3,8 +3,6 @@
 /**
  * Glassmorphism error card for video playback failures.
  * Accessible with role="alert" and optional retry button.
- *
- * @see specs/018-bunny-net-video-migration/plan.md §7 Layer 5
  */
 
 import { AlertCircle, RefreshCw } from "lucide-react";
@@ -24,7 +22,7 @@ export function VideoErrorDisplay({
   return (
     <div
       className={cn(
-        "relative w-full rounded-2xl lg:rounded-3xl border border-white/10 overflow-hidden",
+        "relative w-full overflow-hidden rounded-2xl border border-white/12 lg:rounded-3xl",
         className,
       )}
       style={{
@@ -34,35 +32,28 @@ export function VideoErrorDisplay({
       role="alert"
     >
       {/* Glass top-edge highlight */}
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent"
+      />
 
-      <div className="w-full h-full bg-white/5 backdrop-blur-sm flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4 text-center px-8 max-w-sm">
-          {/* Error icon */}
-          <div className="w-14 h-14 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center">
-            <AlertCircle className="w-7 h-7 text-red-400" aria-hidden="true" />
+      <div className="flex h-full w-full items-center justify-center bg-[#0C1324]/90 backdrop-blur-sm">
+        <div className="flex max-w-sm flex-col items-center gap-4 px-8 text-center">
+          <div className="flex size-14 items-center justify-center rounded-full border border-red-500/25 bg-red-500/12">
+            <AlertCircle className="size-7 text-red-400" aria-hidden="true" />
           </div>
 
-          {/* User-facing message */}
-          <p className="text-white/70 text-sm leading-relaxed">{message}</p>
+          <p className="text-sm leading-relaxed text-slate-200">{message}</p>
 
-          {/* Retry button */}
           {onRetry && (
             <button
               type="button"
               onClick={onRetry}
               aria-label="Retry video playback"
-              className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-xl",
-                "bg-white/10 hover:bg-white/20",
-                "border border-white/10",
-                "text-white/80 text-sm font-medium",
-                "transition-all duration-200",
-                "hover:scale-[1.02] active:scale-[0.98]",
-              )}
+              className="sx-btn inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/10 px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-200 hover:bg-white/18 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
             >
-              <RefreshCw className="w-4 h-4" aria-hidden="true" />
-              Try again
+              <RefreshCw className="size-4" aria-hidden="true" />
+              <span>Try again</span>
             </button>
           )}
         </div>
