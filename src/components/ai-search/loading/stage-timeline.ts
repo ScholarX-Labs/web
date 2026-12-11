@@ -7,21 +7,17 @@ export enum LoadingStage {
   ANALYZING = "analyzing",
   REMODELING = "remodeling",
   CURATING = "curating",
-  DONE = "done",
 }
 
 export interface OrbConfig {
   stage: LoadingStage;
   gradient: string;
   glowColor: string;
-  scale: number;
-  borderRadius: string;
-  rotation: number;
 }
 
 export interface IndicatorConfig {
   stage: LoadingStage;
-  label: string;
+  labelKey: LoadingStage;
   gradient: string;
 }
 
@@ -36,130 +32,111 @@ export interface StageConfig {
   orb: OrbConfig;
   indicator: IndicatorConfig;
   card: CardConfig;
+  progress: number;
   duration: number;
 }
 
-export const STAGE_CONFIG: StageConfig[] = [
+const LOADING_OVERLAY_DELAY_MS = 150;
+
+/**
+ * Pure stage configuration ordered chronologically.
+ * Stays in active `CURATING` stage until the network request finishes.
+ */
+export const STAGE_CONFIG: readonly StageConfig[] = [
   {
     orb: {
       stage: LoadingStage.THINKING,
-      gradient: "from-sky-400 to-sky-600",
-      glowColor: "rgba(56, 189, 248, 0.3)",
-      scale: 1.0,
-      borderRadius: "50%",
-      rotation: 0,
+      gradient: "from-sky-400 to-scholar-blue",
+      glowColor: "rgba(51, 153, 204, 0.28)",
     },
     indicator: {
       stage: LoadingStage.THINKING,
-      label: "Understanding your query...",
-      gradient: "from-sky-400 to-sky-600",
+      labelKey: LoadingStage.THINKING,
+      gradient: "from-sky-500 to-scholar-blue-dark",
     },
     card: {
-      shimmerOpacity: 0.045,
+      shimmerOpacity: 0.06,
       auroraEnabled: false,
       floatEnabled: false,
-      glowColor: "rgba(56, 189, 248, 0.3)",
+      glowColor: "rgba(51, 153, 204, 0.28)",
     },
+    progress: 0.25,
     duration: 2000,
   },
   {
     orb: {
       stage: LoadingStage.ANALYZING,
-      gradient: "from-violet-400 to-purple-600",
-      glowColor: "rgba(139, 92, 246, 0.3)",
-      scale: 1.05,
-      borderRadius: "50%",
-      rotation: 0,
+      gradient: "from-cyan-400 to-scholar-blue",
+      glowColor: "rgba(34, 211, 238, 0.26)",
     },
     indicator: {
       stage: LoadingStage.ANALYZING,
-      label: "Evaluating opportunities...",
-      gradient: "from-violet-400 to-purple-600",
+      labelKey: LoadingStage.ANALYZING,
+      gradient: "from-cyan-500 to-scholar-blue-dark",
     },
     card: {
-      shimmerOpacity: 0.075,
+      shimmerOpacity: 0.08,
       auroraEnabled: false,
       floatEnabled: false,
-      glowColor: "rgba(139, 92, 246, 0.3)",
+      glowColor: "rgba(34, 211, 238, 0.26)",
     },
+    progress: 0.5,
     duration: 2000,
   },
   {
     orb: {
       stage: LoadingStage.REMODELING,
-      gradient: "from-emerald-400 to-green-600",
-      glowColor: "rgba(52, 211, 153, 0.3)",
-      scale: 1.1,
-      borderRadius: "35%",
-      rotation: 0,
+      gradient: "from-emerald-400 to-teal-600",
+      glowColor: "rgba(52, 211, 153, 0.26)",
     },
     indicator: {
       stage: LoadingStage.REMODELING,
-      label: "Refining your results...",
-      gradient: "from-emerald-400 to-green-600",
+      labelKey: LoadingStage.REMODELING,
+      gradient: "from-emerald-500 to-teal-600",
     },
     card: {
-      shimmerOpacity: 0.105,
+      shimmerOpacity: 0.1,
       auroraEnabled: true,
       floatEnabled: false,
-      glowColor: "rgba(52, 211, 153, 0.3)",
+      glowColor: "rgba(52, 211, 153, 0.26)",
     },
+    progress: 0.74,
     duration: 2000,
   },
   {
     orb: {
       stage: LoadingStage.CURATING,
       gradient: "from-amber-400 to-orange-500",
-      glowColor: "rgba(245, 158, 11, 0.3)",
-      scale: 0.9,
-      borderRadius: "50%",
-      rotation: 45,
+      glowColor: "rgba(245, 158, 11, 0.26)",
     },
     indicator: {
       stage: LoadingStage.CURATING,
-      label: "Selecting the best matches...",
-      gradient: "from-amber-400 to-orange-500",
+      labelKey: LoadingStage.CURATING,
+      gradient: "from-amber-500 to-orange-500",
     },
     card: {
-      shimmerOpacity: 0.135,
+      shimmerOpacity: 0.12,
       auroraEnabled: true,
       floatEnabled: true,
-      glowColor: "rgba(245, 158, 11, 0.3)",
+      glowColor: "rgba(245, 158, 11, 0.26)",
     },
-    duration: 2000,
-  },
-  {
-    orb: {
-      stage: LoadingStage.DONE,
-      gradient: "from-white to-transparent",
-      glowColor: "transparent",
-      scale: 0,
-      borderRadius: "50%",
-      rotation: 0,
-    },
-    indicator: {
-      stage: LoadingStage.DONE,
-      label: "",
-      gradient: "from-white to-transparent",
-    },
-    card: {
-      shimmerOpacity: 0.15,
-      auroraEnabled: true,
-      floatEnabled: true,
-      glowColor: "transparent",
-    },
+    progress: 0.92,
     duration: 0,
   },
-];
+] as const;
 
 export function useStageTimeline(isLoading: boolean) {
   const [stageIndex, setStageIndex] = useState(0);
+  const [showLoadingUi, setShowLoadingUi] = useState(false);
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!isLoading) {
-      // Defer reset to avoid setState-in-effect lint rule
-      const resetTimer = setTimeout(() => setStageIndex(0), 0);
+      const resetTimer = setTimeout(() => {
+        setStageIndex(0);
+        setShowLoadingUi(false);
+      }, 0);
+
       return () => {
         clearTimeout(resetTimer);
         if (timeoutRef.current) {
@@ -170,22 +147,30 @@ export function useStageTimeline(isLoading: boolean) {
     }
 
     let cancelled = false;
+    const overlayTimer = setTimeout(() => {
+      if (!cancelled) {
+        setShowLoadingUi(true);
+      }
+    }, LOADING_OVERLAY_DELAY_MS);
 
-    const schedule = (idx: number) => {
+    const scheduleNext = (idx: number) => {
       const config = STAGE_CONFIG[idx];
-      if (!config || idx >= STAGE_CONFIG.length - 1) return;
+      if (!config || config.duration <= 0 || idx >= STAGE_CONFIG.length - 1) {
+        return;
+      }
 
       timeoutRef.current = setTimeout(() => {
         if (cancelled) return;
         setStageIndex(idx + 1);
-        schedule(idx + 1);
+        scheduleNext(idx + 1);
       }, config.duration);
     };
 
-    schedule(0);
+    scheduleNext(0);
 
     return () => {
       cancelled = true;
+      clearTimeout(overlayTimer);
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current);
         timeoutRef.current = null;
@@ -194,7 +179,11 @@ export function useStageTimeline(isLoading: boolean) {
   }, [isLoading]);
 
   const currentStage = STAGE_CONFIG[stageIndex] ?? STAGE_CONFIG[0];
-  const progress = (stageIndex + 1) / STAGE_CONFIG.length;
 
-  return { stageIndex, currentStage, progress };
+  return {
+    stageIndex,
+    currentStage,
+    progress: currentStage.progress,
+    showLoadingUi: isLoading && showLoadingUi,
+  };
 }
