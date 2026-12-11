@@ -58,10 +58,14 @@ const itemVariants = {
 
 interface CoursesHeroProps {
   categories: CourseCategory[];
+  translationNamespace?: "courses" | "bootcamp";
 }
 
-export function CoursesHero({ categories }: CoursesHeroProps) {
-  const t = useTranslations("courses");
+export function CoursesHero({
+  categories,
+  translationNamespace = "courses",
+}: CoursesHeroProps) {
+  const t = useTranslations(translationNamespace);
 
   const {
     courseSearch,
