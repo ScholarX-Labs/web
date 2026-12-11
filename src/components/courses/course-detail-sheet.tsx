@@ -19,6 +19,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { CourseRichText } from "./course-rich-text";
 import { useTranslations, useLocale } from "next-intl";
 import { resolveCourseLearningOutcomes } from "@/lib/course-outcomes";
+import {
+  STUDENT_COUNT_DISPLAY_THRESHOLD,
+  isBelowStudentCountThreshold,
+} from "./counter.constants";
 
 interface CourseDetailSheetProps {
   course: Course;
@@ -255,10 +259,16 @@ export function CourseDetailSheet({
                   <Star className="h-4 w-4" />
                   {course.rating?.toFixed(1) ?? "4.9"}
                 </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <Users className="h-4 w-4" />
-                  {t("enrolled", { count: course.studentsCount ?? 1200 })}
-                </span>
+                {course.studentsCount !== undefined && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Users className="h-4 w-4" />
+                    {isBelowStudentCountThreshold(course.studentsCount)
+                      ? t("enrolledUnderThreshold", {
+                          threshold: STUDENT_COUNT_DISPLAY_THRESHOLD,
+                        })
+                      : t("enrolled", { count: course.studentsCount })}
+                  </span>
+                )}
                 <span className="inline-flex items-center gap-1.5">
                   <Clock3 className="h-4 w-4" />
                   {course.duration || "12h 30m"}
