@@ -2,6 +2,8 @@
   "nav": {
     "home": "Home",
     "about": "About us",
+    "bootcamp": "BootCamps",
+    "summit": "Summit",
     "services": "Services",
     "courses": "Courses",
     "opportunities": "Opportunities",
@@ -27,22 +29,24 @@
   },
   "header": {
     "mainNavigation": "Main Navigation",
-    "logoAlt": "ScholarX logo"
+    "logoAlt": "ScholarX logo",
+    "skipToContent": "Skip to main content"
   },
   "footer": {
     "platform": "Platform",
+    "programs": "Programs",
     "support": "Support",
     "contact": "Contact",
-    "unlockLineOne": "Unlock your potential",
+    "unlockLineOne": "Take your next step",
     "unlockLineTwo": "with ScholarX",
-    "tagline": "Empowering academic success through personalized support and mentorship",
+    "tagline": "Discover. Prepare. Achieve.",
     "helpCenter": "Help Center",
     "termsOfService": "Terms of Service",
     "privacyPolicy": "Privacy Policy",
     "cookiePolicy": "Cookie Policy",
     "copied": "Copied!",
     "buildingWith": "Building with",
-    "since": "since 2024",
+    "since": "since 2022",
     "lightModeComingSoon": "Light Mode (Coming Soon)",
     "darkModeComingSoon": "Dark Mode (Coming Soon)",
     "upcomingFeature": "Upcoming Feature",
@@ -50,6 +54,7 @@
     "socialLinkedIn": "LinkedIn",
     "socialFacebook": "Facebook",
     "socialInstagram": "Instagram",
+    "socialWhatsApp": "WhatsApp",
     "copyright": "ScholarX Inc."
   }
 }
