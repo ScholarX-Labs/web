@@ -32,23 +32,27 @@ export function LessonTasksModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] max-h-[85vh] p-0 overflow-hidden bg-white/95 backdrop-blur-xl border-white/20 shadow-2xl flex flex-col">
-        <DialogHeader className="px-6 py-5 border-b border-slate-100 bg-slate-50/50">
-          <DialogTitle className="flex items-center gap-2 text-xl tracking-tight text-slate-800">
-            <div className="p-2 rounded-xl bg-indigo-100 text-indigo-600">
-              <ListChecks className="size-5 stroke-[2.5]" />
+      <DialogContent className="dark flex max-h-[85vh] flex-col overflow-hidden border border-white/12 bg-[#0C1324] p-0 text-slate-100 shadow-2xl sm:max-w-[600px]">
+        <DialogHeader className="border-b border-white/10 bg-[#080E1C] px-6 py-5">
+          <DialogTitle className="flex items-center gap-2.5 text-xl tracking-tight text-white">
+            <div className="flex size-9 items-center justify-center rounded-xl border border-[#3399cc]/30 bg-[#3399cc]/15 text-sky-300">
+              <ListChecks className="size-5 stroke-[2.2]" aria-hidden="true" />
             </div>
-            Lesson Tasks
+            <span>Lesson Tasks</span>
           </DialogTitle>
-          <DialogDescription className="text-slate-500 font-medium">
-            Complete the following tasks to reinforce your learning and earn points.
+          <DialogDescription className="font-medium text-slate-400">
+            Complete the following tasks to reinforce your learning and earn
+            points.
           </DialogDescription>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 max-h-[60vh] overflow-y-auto px-6 py-4 custom-scrollbar">
+        <ScrollArea className="custom-scrollbar max-h-[60vh] flex-1 overflow-y-auto px-6 py-4">
           {isLoading ? (
-            <div className="flex justify-center items-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-indigo-400" />
+            <div className="flex items-center justify-center py-12">
+              <Loader2
+                className="size-8 animate-spin text-[#3399cc]"
+                aria-label="Loading tasks"
+              />
             </div>
           ) : isError ? (
             <Alert variant="destructive" className="my-4">
@@ -57,7 +61,7 @@ export function LessonTasksModal({
               </AlertDescription>
             </Alert>
           ) : publishedTasks.length === 0 ? (
-            <div className="text-center py-12 text-slate-400 font-medium">
+            <div className="py-12 text-center font-medium text-slate-400">
               No tasks available for this lesson.
             </div>
           ) : (
