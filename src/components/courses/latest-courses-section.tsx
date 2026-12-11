@@ -15,10 +15,16 @@ import { ROUTES } from "@/lib/routes";
 
 interface LatestCoursesSectionProps {
   courses: Course[];
+  translationNamespace?: "courses" | "bootcamp";
+  seeMoreHref?: string;
 }
 
-export function LatestCoursesSection({ courses }: LatestCoursesSectionProps) {
-  const t = useTranslations("courses.hero");
+export function LatestCoursesSection({
+  courses,
+  translationNamespace = "courses",
+  seeMoreHref = ROUTES.COURSES,
+}: LatestCoursesSectionProps) {
+  const t = useTranslations(`${translationNamespace}.hero`);
   const prefersReducedMotion = useReducedMotion();
   const isDesktop = useMediaQuery("(min-width: 1024px)");
   const [emblaRef, emblaApi] = useEmblaCarousel({
@@ -99,7 +105,7 @@ export function LatestCoursesSection({ courses }: LatestCoursesSectionProps) {
           transition={{ duration: 0.4, delay: 0.2 }}
         >
           <Link
-            href={ROUTES.COURSES}
+            href={seeMoreHref}
             className="text-hero-blue text-sm font-medium hover:underline underline-offset-2"
           >
             {t("seeMore")}
@@ -160,7 +166,11 @@ export function LatestCoursesSection({ courses }: LatestCoursesSectionProps) {
         <motion.button
           onClick={scrollPrev}
           disabled={!canScrollPrev}
-          aria-label="Previous courses"
+          aria-label={
+            translationNamespace === "bootcamp"
+              ? "Previous BootCamps"
+              : "Previous courses"
+          }
           className={cn(
             "w-10 h-10 rounded-full border-2 border-hero-blue text-hero-blue flex items-center justify-center",
             !canScrollPrev && "opacity-40 pointer-events-none",
@@ -174,7 +184,11 @@ export function LatestCoursesSection({ courses }: LatestCoursesSectionProps) {
         <motion.button
           onClick={scrollNext}
           disabled={!canScrollNext}
-          aria-label="Next courses"
+          aria-label={
+            translationNamespace === "bootcamp"
+              ? "Next BootCamps"
+              : "Next courses"
+          }
           className={cn(
             "w-10 h-10 rounded-full bg-hero-blue text-white flex items-center justify-center",
             !canScrollNext && "opacity-40 pointer-events-none",
