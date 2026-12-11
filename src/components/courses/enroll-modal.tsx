@@ -100,18 +100,11 @@ export function EnrollModal({
     const CINEMATIC_DEBOUNCE_MS = 700;
 
     if (isEnrolling && !showPriorityWindow && !isAnimatingOut) {
-      console.log(
-        "[ANIMATION-DEBUG] Intent to transition detected, starting debounce timer",
-      );
-
       // Debounce the cinematic sequence to avoid flicker on fast failures
       timer = setTimeout(() => {
         // Double-check we are still in the processing phase before starting animation
         const currentLifecycle = useEnrollmentStore.getState().lifecycle;
         if (currentLifecycle === "processing") {
-          console.log(
-            "[ANIMATION-DEBUG] Debounce complete, starting exit animation",
-          );
           setIsAnimatingOut(true);
 
           // Hand off to priority window after exit animation duration
