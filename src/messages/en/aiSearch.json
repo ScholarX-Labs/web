@@ -1,31 +1,57 @@
 {
   "meta": {
     "title": "ScholarX AI Search",
-    "description": "Use AI-assisted discovery to find scholarships and learning opportunities faster."
+    "description": "Stop searching. Start discovering. Tell ScholarX about your background, interests, and goals to discover relevant global opportunities."
   },
   "hero": {
-    "badge": "By ScholarX AI",
-    "titlePrefix": "Find your future with",
-    "titleBrand": "ScholarX AI",
-    "description": "The premium discovery engine for global scholarships and academic opportunities. Get personalized recommendations in seconds.",
-    "placeholder": "Tell us about your dreams, your major, and where you want to go...",
-    "searchAriaLabel": "Search query",
-    "tryLabel": "Try:",
+    "badge": "ScholarX AI Search",
+    "titlePrefix": "Stop searching.",
+    "titleBrand": "Start discovering.",
+    "description": "Tell ScholarX about your background, interests, and goals — and use AI-powered search to find scholarships, fellowships, exchanges, and global opportunities that fit you.",
+    "placeholder": "Example: I'm a 3rd-year pharmacy student from Egypt looking for fully funded summer programs or exchanges in Europe...",
+    "searchAriaLabel": "Describe what kind of opportunity you are looking for",
+    "tryLabel": "Try an example:",
     "submit": "Discover Opportunities",
     "searching": "Searching...",
-    "submitAlt": "Discover Matches",
-    "poweredBy": "AI Search \u00B7 By ScholarX AI",
+    "submitAlt": "Start AI Search",
+    "poweredBy": "AI Search · By ScholarX AI",
     "tryChipLabel": "Try \"{text}\"",
-    "stats": {
-      "scholarships": "Scholarships",
-      "countries": "Countries",
-      "funding": "In Funding"
-    },
+    "focusAnnouncement": "Search input focused. Describe your background and goals to search.",
+    "clearLabel": "Clear search",
+    "charCount": "{count}/{max}",
+    "tooLong": "Please keep your query under {max} characters.",
     "suggestions": {
-      "mastersEurope": "Fully funded masters in Europe",
-      "stemNoEssays": "STEM scholarships with no essays",
-      "ieltsStudyAbroad": "Study abroad with IELTS below 6.5"
+      "pharmacyStudent": "I'm a pharmacy student looking for fully funded international opportunities or exchanges",
+      "europeVolunteering": "Fully funded volunteering or European Solidarity Corps programs in Europe",
+      "entrepreneurshipSummer": "Summer programs or fellowships in entrepreneurship and leadership for university students"
     }
+  },
+  "howItWorks": {
+    "eyebrow": "How It Works",
+    "title": "From your story to relevant opportunities in three steps.",
+    "steps": {
+      "step1": {
+        "title": "Tell us about yourself",
+        "body": "Share your field of study, academic level, interests, and what kind of opportunity you want."
+      },
+      "step2": {
+        "title": "AI matches your profile",
+        "body": "ScholarX AI searches across scholarships, fellowships, exchanges, and global programs using semantic matching."
+      },
+      "step3": {
+        "title": "Explore & prepare",
+        "body": "Review matched opportunities, check official requirements, and start preparing your application."
+      }
+    }
+  },
+  "disclaimer": {
+    "title": "Important",
+    "body": "AI Search helps you discover relevant opportunities faster, but it is a starting point. Always verify eligibility, funding, and deadlines on the official program website before applying."
+  },
+  "closingCta": {
+    "title": "Your next opportunity may already exist.",
+    "description": "Describe what you are looking for in your own words and let ScholarX AI surface relevant programs.",
+    "cta": "Start AI Search"
   },
   "results": {
     "found": "We've found {count} opportunities. Here are the best matches for your profile.",
@@ -44,7 +70,28 @@
     "loadMore": "Load More Results",
     "noResultsTitle": "No results found",
     "noResultsDescription": "Try adjusting your search criteria or explore our suggestions to find the perfect opportunity.",
-    "tryNewSearch": "Try a New Search"
+    "tryNewSearch": "Try a New Search",
+    "editSearch": "Edit search",
+    "showingCount": "Showing {visible} of {total} opportunities",
+    "trySuggestions": "Or try one of these searches:"
+  },
+  "loading": {
+    "stages": {
+      "thinking": "Understanding your query...",
+      "analyzing": "Evaluating opportunities...",
+      "remodeling": "Refining your results...",
+      "curating": "Selecting the best matches..."
+    }
+  },
+  "error": {
+    "validationTitle": "Your search needs a quick adjustment",
+    "validationBody": "Please enter a concise query within the supported character limit and try again.",
+    "rateLimitTitle": "You're searching a little too fast",
+    "rateLimitBody": "Please wait {seconds} seconds before running another AI search.",
+    "rateLimitBodyFallback": "Please wait a moment before running another AI search.",
+    "genericTitle": "We couldn't complete your search",
+    "genericBody": "A temporary connection or server issue interrupted the search. Please try again.",
+    "retry": "Try again"
   },
   "card": {
     "deadline": "Deadline: {date}",
@@ -63,11 +110,12 @@
     "proceedToApplication": "Proceed to Application",
     "copyLink": "Copy Link",
     "copied": "Copied!",
-    "closeContinue": "Close & Continue Searching"
+    "closeContinue": "Close & Continue Searching",
+    "closeLabel": "Close modal"
   },
   "chat": {
     "headerTitle": "ScholarX AI Assistant",
-    "headerStatus": "Online \u2022 Ready to help",
+    "headerStatus": "Online • Ready to help",
     "liveSession": "Live Session",
     "mobileTitle": "AI Search",
     "emptyState": "Ask for scholarships, internships, fellowships, or conferences.",
