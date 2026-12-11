@@ -29,6 +29,8 @@ export type MessageNamespaceKey =
   | "opportunities"
   | "profile"
   | "about"
+  | "bootcamp"
+  | "summit"
   | "contact"
   | "aiSearch"
   | "metadata"
@@ -61,6 +63,17 @@ export const ROUTE_INVENTORY: readonly LocalizedRouteInventoryEntry[] = [
     migrationBatch: "A",
   },
   {
+    routeId: "home.v3",
+    englishPath: "/v3",
+    arabicPath: "/ar/v3",
+    status: "localized",
+    authBoundary: "public",
+    messagesRequired: ["common", "home", "metadata"],
+    metadataRequired: true,
+    visualQaRequired: true,
+    migrationBatch: "A",
+  },
+  {
     routeId: "about",
     englishPath: "/about",
     arabicPath: "/ar/about",
@@ -70,6 +83,28 @@ export const ROUTE_INVENTORY: readonly LocalizedRouteInventoryEntry[] = [
     metadataRequired: true,
     visualQaRequired: true,
     migrationBatch: "A",
+  },
+  {
+    routeId: "bootcamp.index",
+    englishPath: "/bootcamp",
+    arabicPath: "/ar/bootcamp",
+    status: "localized",
+    authBoundary: "public",
+    messagesRequired: ["common", "bootcamp", "metadata"],
+    metadataRequired: true,
+    visualQaRequired: true,
+    migrationBatch: "B",
+  },
+  {
+    routeId: "summit.index",
+    englishPath: "/summit",
+    arabicPath: "/ar/summit",
+    status: "localized",
+    authBoundary: "public",
+    messagesRequired: ["common", "summit", "metadata"],
+    metadataRequired: true,
+    visualQaRequired: true,
+    migrationBatch: "B",
   },
   {
     routeId: "contact",
