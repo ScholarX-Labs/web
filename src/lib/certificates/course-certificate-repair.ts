@@ -4,6 +4,7 @@ import { ROUTES } from "@/lib/routes";
 import { createCertificateDomain } from "@/domain/certificates/factory/certificate-services.factory";
 import { createCourseProgressDomain } from "@/domain/courses";
 import type { LearnerCertificateLinkDto } from "@/domain/certificates/application/certificate-verification-query.service";
+import { scheduleCertificateGeneration } from "./certificate-generation-runner";
 
 interface EnsureCourseCertificateInput {
   userId: string;
@@ -74,6 +75,8 @@ export async function ensureCourseCompletionCertificate(
     ruleVersion: progress.ruleVersion ?? "course_completion_v1",
   });
 
+  scheduleCertificateGeneration(result);
+
   return toCertificateLink({
     certificateNumber: result.certificate.certificateNumber,
     issuedAt: result.certificate.issuedAt,
@@ -99,7 +102,7 @@ export async function repairCourseCompletionCertificateArtifactsByNumber(
     return;
   }
 
-  await certDomain.issueService.issueForCourseCompletion({
+  const result = await certDomain.issueService.issueForCourseCompletion({
     userId: certificate.userId,
     courseId: certificate.courseId,
     courseProgressId: certificate.courseProgressId,
@@ -110,4 +113,6 @@ export async function repairCourseCompletionCertificateArtifactsByNumber(
     completionSource: certificate.completionSource,
     ruleVersion: certificate.ruleVersion,
   });
+
+  scheduleCertificateGeneration(result);
 }
