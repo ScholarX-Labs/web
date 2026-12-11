@@ -1,5 +1,5 @@
 import { and, eq, isNull, desc, sql } from "drizzle-orm";
-import { db } from "@/db";
+import { db, type DB } from "@/db";
 import {
   dbCanonicalCertificates,
   type CertificateSourceType,
@@ -50,10 +50,12 @@ function mapRow(
 // ---------------------------------------------------------------------------
 
 export class DrizzleCertificateRepository implements ICertificateRepository {
+  constructor(private readonly executor: DB = db) {}
+
   async findByPublicNumber(
     certificateNumber: string,
   ): Promise<CertificateRecord | null> {
-    const rows = await db
+    const rows = await this.executor
       .select()
       .from(dbCanonicalCertificates)
       .where(
@@ -67,7 +69,7 @@ export class DrizzleCertificateRepository implements ICertificateRepository {
   async findBySource(
     key: CertificateSourceKey,
   ): Promise<CertificateRecord | null> {
-    const rows = await db
+    const rows = await this.executor
       .select()
       .from(dbCanonicalCertificates)
       .where(
@@ -84,7 +86,7 @@ export class DrizzleCertificateRepository implements ICertificateRepository {
   }
 
   async findByUserId(userId: string): Promise<CertificateRecord[]> {
-    const rows = await db
+    const rows = await this.executor
       .select()
       .from(dbCanonicalCertificates)
       .where(
@@ -102,7 +104,7 @@ export class DrizzleCertificateRepository implements ICertificateRepository {
   async createIssued(
     input: CreateCertificateInput,
   ): Promise<CertificateRecord> {
-    const rows = await db
+    const rows = await this.executor
       .insert(dbCanonicalCertificates)
       .values({
         certificateNumber: input.certificateNumber,
@@ -132,7 +134,7 @@ export class DrizzleCertificateRepository implements ICertificateRepository {
     input: RevokeCertificateInput,
   ): Promise<CertificateRecord> {
     const now = new Date();
-    const rows = await db
+    const rows = await this.executor
       .update(dbCanonicalCertificates)
       .set({
         status: "revoked",
