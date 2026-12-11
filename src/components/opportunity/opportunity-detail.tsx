@@ -1,5 +1,5 @@
 import { SearchResult } from "@/lib/ai-search/types";
-import { Badge } from "@/components/ai-search/ui/badge";
+import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { serializeJsonLd } from "@/lib/seo/json-ld";
 
