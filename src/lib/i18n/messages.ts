@@ -12,6 +12,8 @@ export const MESSAGE_NAMESPACES = [
   "auth",
   "profile",
   "about",
+  "bootcamp",
+  "summit",
   "contact",
   "certificates",
   "opportunities",
