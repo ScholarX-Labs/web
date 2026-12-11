@@ -23,9 +23,17 @@ interface Inquiry {
   name: string;
   email: string;
   subject: string;
+  inquiryType?: string;
   status: string;
   createdAt: string;
 }
+
+const INQUIRY_TYPE_LABELS: Record<string, string> = {
+  student_support: "Student Support",
+  partnership: "Partnership",
+  sponsorship: "Sponsorship",
+  general: "General",
+};
 
 export function InquiriesTable({
   initialItems,
@@ -35,6 +43,7 @@ export function InquiriesTable({
   initialPagination: { page: number; pages: number; total: number };
 }) {
   const [statusFilter, setStatusFilter] = useState("");
+  const [typeFilter, setTypeFilter] = useState("all");
   const [page, setPage] = useState(1);
   const { data, isLoading, error, refetch } = useAdminInquiries(
     { page, search: "", limit: 20, status: statusFilter || undefined },
@@ -43,7 +52,12 @@ export function InquiriesTable({
       : undefined,
   );
   const updateStatus = useUpdateInquiryStatus();
-  const items = ((data as { items?: Inquiry[] })?.items ?? []) as Inquiry[];
+  const items = useMemo(() => {
+    const rawItems = ((data as { items?: Inquiry[] })?.items ?? []) as Inquiry[];
+    return typeFilter === "all"
+      ? rawItems
+      : rawItems.filter((item) => (item.inquiryType ?? "general") === typeFilter);
+  }, [data, typeFilter]);
   const pagination =
     (data as { pagination?: { page: number; pages: number; total: number } })?.pagination ?? {
       page: 1,
@@ -89,6 +103,18 @@ export function InquiriesTable({
             {row.original.subject}
           </span>
         ),
+      },
+      {
+        accessorKey: "inquiryType",
+        header: "Type",
+        cell: ({ row }) => {
+          const typeKey = row.original.inquiryType ?? "general";
+          return (
+            <Badge variant="outline">
+              {INQUIRY_TYPE_LABELS[typeKey] ?? typeKey}
+            </Badge>
+          );
+        },
       },
       {
         accessorKey: "status",
@@ -171,25 +197,45 @@ export function InquiriesTable({
         total={pagination.total}
         onPageChange={setPage}
         toolbar={
-          <Select
-            value={statusFilter}
-            onValueChange={(v) => {
-              setStatusFilter(v);
-              setPage(1);
-            }}
-          >
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="All Statuses" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Statuses</SelectItem>
-              {INQUIRY_STATUS_OPTIONS.map((opt) => (
-                <SelectItem key={opt.value} value={opt.value}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              value={typeFilter}
+              onValueChange={(v) => {
+                setTypeFilter(v);
+              }}
+            >
+              <SelectTrigger className="w-44">
+                <SelectValue placeholder="All Types" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Types</SelectItem>
+                {Object.entries(INQUIRY_TYPE_LABELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select
+              value={statusFilter}
+              onValueChange={(v) => {
+                setStatusFilter(v);
+                setPage(1);
+              }}
+            >
+              <SelectTrigger className="w-40">
+                <SelectValue placeholder="All Statuses" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Statuses</SelectItem>
+                {INQUIRY_STATUS_OPTIONS.map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         }
       />
     </div>
