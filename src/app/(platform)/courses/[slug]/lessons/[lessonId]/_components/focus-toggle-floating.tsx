@@ -6,7 +6,6 @@ import { Eye, EyeOff } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUILayoutStore } from "@/store/ui-layout-store";
 import { springApple, dockVariants } from "@/lib/motion-variants";
-import { AnimatedButton } from "@/components/ui/animated-button";
 import { createPortal } from "react-dom";
 
 interface FocusToggleFloatingProps {
@@ -14,9 +13,11 @@ interface FocusToggleFloatingProps {
 }
 
 /**
- * FocusToggleFloating — A high-fidelity, "Glass on Water" dock control.
+ * FocusToggleFloating — High-contrast midnight glass focus control.
  */
-export function FocusToggleFloating({ variant = "floating" }: FocusToggleFloatingProps) {
+export function FocusToggleFloating({
+  variant = "floating",
+}: FocusToggleFloatingProps) {
   const { isFocusMode, toggleFocusMode } = useUILayoutStore();
   const [mounted, setMounted] = React.useState(false);
   const [isVisible, setIsVisible] = React.useState(true);
@@ -54,65 +55,75 @@ export function FocusToggleFloating({ variant = "floating" }: FocusToggleFloatin
     <motion.div
       layoutId={`focus-toggle-${variant}`}
       initial="hidden"
-      animate={isVisible ? "visible" : { opacity: 0, y: 20, scale: 0.95, pointerEvents: "none" }}
+      animate={
+        isVisible
+          ? "visible"
+          : { opacity: 0, y: 20, scale: 0.95, pointerEvents: "none" }
+      }
       exit="exit"
       variants={dockVariants}
       className={cn(
         "z-[60]",
-        variant === "floating" 
-          ? "fixed bottom-12 left-1/2 -translate-x-1/2" 
-          : "relative"
+        variant === "floating"
+          ? "fixed bottom-10 left-1/2 -translate-x-1/2"
+          : "relative",
       )}
     >
-      <AnimatedButton
+      <button
+        type="button"
+        aria-pressed={isFocusMode}
         onClick={toggleFocusMode}
         className={cn(
-          "group relative flex items-center gap-3 transition-all duration-700",
+          "sx-btn group relative flex items-center gap-2 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]",
           variant === "floating"
-            ? "px-6 py-3.5 rounded-[2rem] border border-white/10 backdrop-blur-2xl shadow-2xl bg-blue-500/10 border-blue-500/30 text-blue-300 ring-1 ring-blue-500/20"
-            : "px-3 py-2 text-xs font-semibold rounded-xl bg-white/10 hover:bg-white/20 border border-white/10 text-white/70"
+            ? "min-h-11 rounded-[2rem] border border-[#3399cc]/40 bg-[#0C1324]/92 px-6 py-3 text-sky-200 shadow-[0_20px_50px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-2xl hover:border-[#3399cc]/70 hover:text-white"
+            : "min-h-10 rounded-xl border border-white/12 bg-white/[0.08] px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/[0.15] hover:text-white",
         )}
-        style={{
-          boxShadow: variant === "floating"
-            ? "0 20px 50px rgba(0,0,0,0.6), inset 0 1px 1px rgba(255,255,255,0.1), 0 0 20px rgba(59,130,246,0.1)"
-            : "none"
-        }}
       >
-        {/* Apple-style light reflection (Top highlight) */}
         {variant === "floating" && (
-          <div className="absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent pointer-events-none" />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-white/25 to-transparent"
+          />
         )}
-        
+
         <div className="relative flex items-center gap-2">
           <AnimatePresence mode="wait">
             <motion.div
               key={isFocusMode ? "exit" : "focus"}
-              initial={{ scale: 0.5, opacity: 0, rotate: -45 }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              exit={{ scale: 0.5, opacity: 0, rotate: 45 }}
+              initial={{ scale: 0.7, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.7, opacity: 0 }}
               transition={springApple}
             >
               {isFocusMode ? (
-                <EyeOff className={cn(variant === "floating" ? "w-4 h-4" : "w-3.5 h-3.5")} />
+                <EyeOff
+                  className={cn(
+                    variant === "floating" ? "size-4" : "size-3.5",
+                  )}
+                  aria-hidden="true"
+                />
               ) : (
-                <Eye className={cn(variant === "floating" ? "w-4 h-4" : "w-3.5 h-3.5")} />
+                <Eye
+                  className={cn(
+                    variant === "floating" ? "size-4" : "size-3.5",
+                  )}
+                  aria-hidden="true"
+                />
               )}
             </motion.div>
           </AnimatePresence>
 
-          <span className={cn(
-            "font-bold tracking-tight",
-            variant === "floating" ? "text-sm text-blue-300" : "text-[11px]"
-          )}>
+          <span
+            className={cn(
+              "font-semibold tracking-tight",
+              variant === "floating" ? "text-sm" : "text-xs",
+            )}
+          >
             {isFocusMode ? "Exit Focus" : "Focus Mode"}
           </span>
         </div>
-
-        {/* Ambient Glow (Hover) */}
-        {variant === "floating" && (
-          <div className="absolute -inset-1 rounded-[2rem] bg-gradient-to-r from-blue-600/0 via-blue-600/10 to-violet-600/0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 blur-md pointer-events-none" />
-        )}
-      </AnimatedButton>
+      </button>
     </motion.div>
   );
 
