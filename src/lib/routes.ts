@@ -3,7 +3,10 @@
  */
 export const ROUTES = {
   HOME: "/",
+  HOME_V3: "/v3",
   ABOUT: "/about",
+  BOOTCAMP: "/bootcamp",
+  SUMMIT: "/summit",
   SERVICES: "/services",
   OPPORTUNITIES: "/opportunities",
   CONTACT: "/contact",
