@@ -13,6 +13,10 @@ function isDigits(value) {
   return value === undefined || /^\d+$/.test(value);
 }
 
+function isHomepageVersion(value) {
+  return value === undefined || value === "v2" || value === "v3";
+}
+
 function isUrl(value) {
   if (!value) return true;
   try {
@@ -50,7 +54,19 @@ function validateEnv() {
     }
   }
 
-  for (const key of ["REDIS_URL", "R2_ENDPOINT", "R2_PUBLIC_URL", "BETTER_AUTH_URL"]) {
+  for (const key of ["HOMEPAGE_VERSION", "NEXT_PUBLIC_HOMEPAGE_VERSION"]) {
+    if (!isHomepageVersion(readEnv(key))) {
+      issues.push(`${key} must be "v2" or "v3".`);
+    }
+  }
+
+  for (const key of [
+    "NEXT_PUBLIC_SITE_URL",
+    "REDIS_URL",
+    "R2_ENDPOINT",
+    "R2_PUBLIC_URL",
+    "BETTER_AUTH_URL",
+  ]) {
     if (!isUrl(readEnv(key))) {
       issues.push(`${key} must be a valid URL.`);
     }
