@@ -65,7 +65,7 @@ export function LocaleSwitcher({ className }: LocaleSwitcherProps) {
       role="navigation"
       aria-label={t("ariaLabel")}
       className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-[var(--color-hero-blue)]/15 bg-white/80 p-1 shadow-sm backdrop-blur-xl",
+        "inline-flex h-11 items-center gap-0.5 rounded-full border border-[var(--color-hero-blue)]/15 bg-white/80 px-1 shadow-sm backdrop-blur-xl",
         className,
       )}
     >
@@ -81,14 +81,18 @@ export function LocaleSwitcher({ className }: LocaleSwitcherProps) {
             aria-current={isActive ? "true" : undefined}
             aria-label={locale === "en" ? t("english") : t("arabic")}
             onClick={() => switchLocale(locale)}
-            className={cn(
-              "rounded-full px-3 py-1.5 text-xs font-semibold transition-colors",
-              isActive
-                ? "bg-[var(--color-hero-blue)] text-white"
-                : "text-[var(--color-hero-heading)] hover:bg-[var(--color-hero-blue)]/8",
-            )}
+            className="inline-flex h-11 min-w-10 cursor-pointer items-center justify-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-hero-blue)]"
           >
-            {config.label}
+            <span
+              className={cn(
+                "rounded-full px-2.5 py-1 text-xs font-semibold transition-colors",
+                isActive
+                  ? "bg-[var(--color-hero-blue)] text-white"
+                  : "text-[var(--color-hero-heading)] hover:bg-[var(--color-hero-blue)]/8",
+              )}
+            >
+              {config.label}
+            </span>
           </button>
         );
       })}
