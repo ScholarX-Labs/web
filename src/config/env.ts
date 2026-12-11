@@ -30,8 +30,14 @@ const optionalBooleanString = z.preprocess(
   normalizeOptionalString,
   z.enum(["true", "false"]).optional(),
 );
+const optionalHomepageVersion = z.preprocess(
+  normalizeOptionalString,
+  z.enum(["v2", "v3"]).optional(),
+);
 
 const envSchema = z.object({
+  HOMEPAGE_VERSION: optionalHomepageVersion,
+  NEXT_PUBLIC_HOMEPAGE_VERSION: optionalHomepageVersion,
   NEXT_PUBLIC_API_URL: z.string().min(1).default("/api"),
   NEXT_PUBLIC_API_BASE_URL: z.string().min(1).default("/api"),
   NEXT_PUBLIC_POSTHOG_KEY: optionalString,
@@ -42,6 +48,12 @@ const envSchema = z.object({
   // Image storage — controls avatar & course-image uploads
   // "vercel" (default) uses Vercel Blob; "azure" falls back to Azure Blob Storage
   UPLOAD_STORAGE_ADAPTER: z.enum(["vercel", "azure"]).optional(),
+  // Certificate storage & renderer — Vercel Blob + pdf-lib are default in prod
+  CERTIFICATE_STORAGE_ADAPTER: z.enum(["vercel", "azure", "memory"]).optional(),
+  CERTIFICATE_RENDERER_ADAPTER: z
+    .enum(["pdf-lib", "fake", "playwright"])
+    .optional(),
+  CERTIFICATE_LEGACY_OUTBOX_ENABLED: optionalBooleanString,
   // Vercel Blob token — auto-injected by Vercel when a store is linked to the project
   BLOB_READ_WRITE_TOKEN: optionalString,
 
@@ -80,6 +92,18 @@ const envSchema = z.object({
     normalizeOptionalString,
     z.string().min(32).optional(),
   ),
+
+  // Statsig & Vercel Flags SDK (optional — falls back safely when unset)
+  STATSIG_SERVER_API_KEY: optionalString,
+  STATSIG_CONSOLE_API_KEY: optionalString,
+  STATSIG_PROJECT_ID: optionalString,
+  NEXT_PUBLIC_STATSIG_CLIENT_KEY: optionalString,
+  FLAGS_SECRET: z.preprocess(
+    normalizeOptionalString,
+    z.string().min(32).optional(),
+  ),
+  EXPERIMENTATION_CONFIG: optionalString,
+  EXPERIMENTATION_CONFIG_ITEM_KEY: optionalString,
 
   // Bunny.net — SERVER ONLY
   BUNNY_CDN_TOKEN_AUTH_KEY: optionalString,
