@@ -1,4 +1,4 @@
-import { db } from "@/db";
+import { db, type DB } from "@/db";
 import { dbCertificateEvents } from "@/db/schema/certificates-db.schema";
 import type {
   ICertificateEventRepository,
@@ -10,10 +10,12 @@ import type {
 export class DrizzleCertificateEventRepository
   implements ICertificateEventRepository
 {
+  constructor(private readonly executor: DB = db) {}
+
   async append(
     input: AppendEventInput,
   ): Promise<CertificateEventRecord> {
-    const rows = await db
+    const rows = await this.executor
       .insert(dbCertificateEvents)
       .values({
         certificateId: input.certificateId,
