@@ -4,6 +4,7 @@ import { getMappedMetricsForEvent } from "@/lib/executive/analytics/kpi-mapping"
 
 type RecordAnalyticsEventInput = {
   eventType: ExecutiveAnalyticsEventType;
+  userId?: string | null;
   source?: string | null;
   medium?: string | null;
   campaign?: string | null;
@@ -26,6 +27,7 @@ export async function recordAnalyticsEvent(
     await createExecutiveDomain().repositories.analyticsEvents.record({
       eventType: input.eventType,
       occurredAt: new Date(),
+      userId: input.userId ?? null,
       source: input.source ?? null,
       medium: input.medium ?? null,
       campaign: input.campaign ?? null,
