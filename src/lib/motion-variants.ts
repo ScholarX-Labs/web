@@ -310,3 +310,27 @@ export const statIconFloating: Variants = {
   },
 };
 
+// ─── Opportunities Grid Variants ──────────────────────────────────────────────
+// GPU-only opacity + transform transitions for catalog cards.
+
+export const opportunityGridContainer: Variants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.04,
+    },
+  },
+};
+
+export const opportunityCardItem: Variants = {
+  hidden: { opacity: 0, y: 12 },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.28,
+      ease: [0.22, 1, 0.36, 1],
+    },
+  },
+};
+
