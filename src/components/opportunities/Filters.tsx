@@ -1,192 +1,310 @@
 "use client";
 
+import { useEffect, useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion, useScroll } from "framer-motion";
+import { ChevronDown, RefreshCcw, SlidersHorizontal, X } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { useQueryStates } from "nuqs";
 import SimpleDropdown from "@/components/opportunities/SimpleDropdown";
-import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import { useOpportunitiesSearch } from "@/providers/opportunities-search-provider";
-import {
-  Categories,
-  OpportunityType,
-  Funding,
-  TargetSegment,
-} from "@/lib/opportunities/types";
-
-type FilterItem = {
-  name: string;
-  queryKey: string;
-  values: { displayName: string; value: string }[];
-};
-
-const DISPLAY_NAME_EXCEPTIONS: Record<string, string> = {
-  PhD: "PhD",
-};
-
-const formatDisplayName = (key: string) =>
-  DISPLAY_NAME_EXCEPTIONS[key] ??
-  key.replace(/([a-z0-9])([A-Z])/g, "$1 $2").trim();
-
-const FILTERS: FilterItem[] = [
-  {
-    name: "Category",
-    queryKey: "category",
-    values: Object.entries(Categories).map(([key, value]) => ({
-      displayName: formatDisplayName(key),
-      value,
-    })),
-  },
-  {
-    name: "Type",
-    queryKey: "subtype",
-    values: Object.entries(OpportunityType).map(([key, value]) => ({
-      displayName: formatDisplayName(key),
-      value,
-    })),
-  },
-  {
-    name: "Funding",
-    queryKey: "fund_type",
-    values: Object.entries(Funding).map(([key, value]) => ({
-      displayName: formatDisplayName(key),
-      value,
-    })),
-  },
-  {
-    name: "Target segment",
-    queryKey: "target_segment",
-    values: Object.entries(TargetSegment).map(([key, value]) => ({
-      displayName: formatDisplayName(key),
-      value,
-    })),
-  },
-];
-
-import { motion } from "framer-motion";
+import { useScrollDirection } from "@/hooks/use-scroll-direction";
+import { formatOpportunityTagLabel } from "@/lib/opportunities/labels";
+import { OPPORTUNITY_FILTER_DEFINITIONS } from "@/lib/opportunities/schema";
+import { OPPORTUNITY_SEARCH_PARSERS } from "@/lib/opportunities/search-parsers";
+import type { OpportunityFilterKey } from "@/lib/opportunities/types";
 import { cn } from "@/lib/utils";
-import { Filter, RefreshCcw } from "lucide-react";
+
+const SPRING_DOCK = {
+  type: "spring",
+  stiffness: 260,
+  damping: 28,
+  mass: 0.9,
+} as const;
 
 export default function Filters() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const { filters, updateFilter, clearFilters, searchQuery } =
-    useOpportunitiesSearch();
+  const t = useTranslations("opportunities.filters");
+  const tValues = useTranslations("opportunities.filters.values");
+  const prefersReducedMotion = useReducedMotion();
+  const { direction, isAtTop } = useScrollDirection(15);
+  const { scrollYProgress } = useScroll();
 
-  const handleChange = (queryKey: string, value: string, checked: boolean) => {
-    const values = filters[queryKey] || [];
-    let next: string[];
-    if (checked) {
-      next = values.includes(value) ? values : [...values, value];
-    } else {
-      next = values.filter((v) => v !== value);
-    }
-    updateFilter(queryKey, next);
-  };
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const [isPinned, setIsPinned] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(true);
+  const [mobileExpanded, setMobileExpanded] = useState(false);
 
-  const hasAppliedSelection = FILTERS.some(
-    (f) => (searchParams.get(f.queryKey)?.length || 0) > 0,
+  const [searchState, setSearchState] = useQueryStates(
+    OPPORTUNITY_SEARCH_PARSERS,
+    { shallow: true },
   );
 
-  const hasDraftSelection = FILTERS.some(
-    (f) => (filters[f.queryKey]?.length || 0) > 0,
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const syncBreakpoint = () => setIsDesktop(media.matches);
+    syncBreakpoint();
+    media.addEventListener("change", syncBreakpoint);
+    return () => media.removeEventListener("change", syncBreakpoint);
+  }, []);
+
+  useEffect(() => {
+    const sentinel = sentinelRef.current;
+    if (!sentinel) return;
+
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsPinned(!entry.isIntersecting && entry.boundingClientRect.top < 0);
+      },
+      { threshold: 0 },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, []);
+
+  const filterDefs = useMemo(
+    () =>
+      OPPORTUNITY_FILTER_DEFINITIONS.map((def) => ({
+        key: def.key,
+        label: t(def.labelKey),
+        values: def.values.map((value) => ({
+          value,
+          displayName: t(`values.${value}`),
+        })),
+      })),
+    [t],
   );
 
-  const isChanged = () => {
-    for (const filter of FILTERS) {
-      const draftValues = filters[filter.queryKey] || [];
-      const appliedValues = searchParams.get(filter.queryKey)?.split(",") || [];
+  const activeChips = useMemo(() => {
+    const chips: {
+      key: OpportunityFilterKey;
+      value: string;
+      label: string;
+    }[] = [];
 
-      if (
-        draftValues.length !== appliedValues.length ||
-        !draftValues.every((v) => appliedValues.includes(v))
-      ) {
-        return true;
+    for (const def of filterDefs) {
+      const selected = searchState[def.key] ?? [];
+      for (const value of selected) {
+        chips.push({
+          key: def.key,
+          value,
+          label: formatOpportunityTagLabel(value, tValues),
+        });
       }
     }
-    return false;
-  };
 
-  const handleApply = () => {
-    const params = new URLSearchParams(searchParams.toString());
-    FILTERS.forEach((f) => {
-      const values = filters[f.queryKey];
-      if (values && values.length > 0) {
-        params.set(f.queryKey, values.join(","));
-      } else {
-        params.delete(f.queryKey);
-      }
+    return chips;
+  }, [filterDefs, searchState, tValues]);
+
+  const hasActiveFilters = activeChips.length > 0;
+
+  const handleToggleValue = (
+    key: OpportunityFilterKey,
+    value: string,
+    checked: boolean,
+  ) => {
+    const current = searchState[key] ?? [];
+    const next = checked
+      ? current.includes(value)
+        ? current
+        : [...current, value]
+      : current.filter((item) => item !== value);
+
+    void setSearchState({
+      [key]: next.length > 0 ? next : null,
+      page: 1,
     });
-
-    if (searchQuery) {
-      params.set("q", searchQuery);
-    } else {
-      params.delete("q");
-    }
-
-    params.set("page", "1");
-    router.push(`${pathname}?${params.toString()}`);
   };
+
+  const handleClearAll = () => {
+    void setSearchState({
+      category: null,
+      subtype: null,
+      fund_type: null,
+      target_segment: null,
+      page: 1,
+    });
+  };
+
+  // Coordinate smoothly with PremiumHeaderClient:
+  // - On desktop scrolling down, header hides (-100px) so filters dock at the VERY TOP (y: 0).
+  // - On desktop scrolling up while pinned, filters glide smoothly down (y: 72) under the header.
+  // - On mobile while pinned, offset cleanly beneath the floating mobile pill (y: 76).
+  const dockOffsetY = !isPinned
+    ? 0
+    : isDesktop
+      ? direction === "up" && !isAtTop
+        ? 72
+        : 0
+      : 76;
 
   return (
-    <motion.div 
-      initial={{ opacity: 0, y: -10 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4"
-    >
-      <div className="w-full grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 lg:max-w-full">
-        {FILTERS.map((filter) => (
-          <SimpleDropdown
-            key={filter.name}
-            label={filter.name}
-            options={filter.values}
-            selected={filters[filter.queryKey] || []}
-            onChange={(value, checked) =>
-              handleChange(filter.queryKey, value, checked)
-            }
-            disabled={false}
-          />
-        ))}
-      </div>
-      <div className="w-full lg:w-auto flex flex-row justify-end gap-3 shrink-0">
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={handleApply}
-          disabled={!isChanged()}
+    <>
+      {/* Sentinel right above the sticky dock to detect pinned state */}
+      <div
+        ref={sentinelRef}
+        aria-hidden="true"
+        className="pointer-events-none h-px w-full"
+      />
+
+      <motion.section
+        aria-label={t("toggleFilters")}
+        animate={{ y: dockOffsetY }}
+        transition={prefersReducedMotion ? { duration: 0 } : SPRING_DOCK}
+        className={cn(
+          "sticky top-0 z-40 w-full transition-[padding] duration-300",
+          isPinned ? "px-3 pt-2.5 sm:px-6 lg:px-8" : "px-0 pt-0",
+        )}
+      >
+        <div
           className={cn(
-            "flex-1 lg:w-40 flex items-center justify-center gap-2 rounded-xl px-6 py-2.5 font-bold transition-all shadow-sm",
-            "bg-primary text-white hover:bg-primary/90 active:shadow-inner cursor-pointer",
-            "disabled:bg-slate-100 dark:disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed disabled:shadow-none"
+            "relative mx-auto transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+            isPinned
+              ? "max-w-7xl rounded-2xl border border-border/75 bg-background/80 px-4 py-2.5 shadow-[0_16px_44px_-14px_rgba(15,23,42,0.22)] ring-1 ring-white/40 backdrop-blur-2xl dark:border-white/10 dark:bg-slate-950/80 dark:ring-white/10 sm:px-5"
+              : "w-full border-b border-border/60 bg-background/85 px-6 py-4 backdrop-blur-xl sm:px-8 lg:px-12",
           )}
         >
-          <Filter size={18} />
-          <span>Apply</span>
-        </motion.button>
-        <motion.button
-          whileHover={{ scale: 1.02 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => {
-            clearFilters();
-            const params = new URLSearchParams(searchParams.toString());
-            FILTERS.forEach((f) => params.delete(f.queryKey));
-            if (searchQuery.trim()) {
-              params.set("q", searchQuery.trim());
-            } else {
-              params.delete("q");
-            }
-            params.set("page", "1");
-            router.push(`${pathname}?${params.toString()}`);
-          }}
-          disabled={!hasAppliedSelection && !hasDraftSelection}
-          className={cn(
-            "flex-1 lg:w-32 flex items-center justify-center gap-2 border-2 rounded-xl px-4 py-2 font-bold transition-all",
-            "border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 cursor-pointer",
-            "disabled:border-slate-100 dark:disabled:border-slate-800 disabled:text-slate-300 disabled:cursor-not-allowed"
-          )}
-        >
-          <RefreshCcw size={18} className={cn((hasAppliedSelection || hasDraftSelection) && "animate-spin-once")} />
-          <span>Clear</span>
-        </motion.button>
-      </div>
-    </motion.div>
+          <div
+            className={cn(
+              "mx-auto flex flex-col gap-3",
+              !isPinned && "container",
+            )}
+          >
+            {/* Mobile compact bar when pinned so filters don't cover the viewport */}
+            {!isDesktop && isPinned ? (
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMobileExpanded((prev) => !prev)}
+                  aria-expanded={mobileExpanded}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-border/70 bg-card/80 px-3.5 py-1.5 text-sm font-semibold text-foreground transition-colors hover:border-[var(--color-hero-blue)]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-hero-blue)]"
+                >
+                  <SlidersHorizontal
+                    size={16}
+                    className="text-[var(--color-hero-blue)]"
+                    aria-hidden="true"
+                  />
+                  <span>{t("toggleFilters")}</span>
+                  {hasActiveFilters ? (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--color-hero-blue)] px-1.5 text-[11px] font-bold text-white tabular-nums">
+                      {activeChips.length}
+                    </span>
+                  ) : null}
+                  <ChevronDown
+                    size={16}
+                    aria-hidden="true"
+                    className={cn(
+                      "text-muted-foreground transition-transform duration-200",
+                      mobileExpanded && "rotate-180",
+                    )}
+                  />
+                </button>
+
+                {hasActiveFilters ? (
+                  <button
+                    type="button"
+                    onClick={handleClearAll}
+                    className="sx-btn inline-flex min-h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl border border-border/70 bg-card/80 px-3.5 py-1.5 text-xs font-semibold text-foreground hover:border-[var(--color-hero-blue)]/40"
+                  >
+                    <RefreshCcw size={14} aria-hidden="true" />
+                    <span>{t("clear")}</span>
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {/* Primary filter controls (always visible on desktop or when unpinned) */}
+            {(isDesktop || !isPinned || mobileExpanded) && (
+              <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+                  {filterDefs.map((filter) => {
+                    const selected = searchState[filter.key] ?? [];
+                    return (
+                      <SimpleDropdown
+                        key={filter.key}
+                        label={filter.label}
+                        selectedLabel={
+                          selected.length > 0
+                            ? t("selectedCount", {
+                                label: filter.label,
+                                count: selected.length,
+                              })
+                            : undefined
+                        }
+                        options={filter.values}
+                        selected={selected}
+                        compact={isPinned}
+                        onChange={(value, checked) =>
+                          handleToggleValue(filter.key, value, checked)
+                        }
+                      />
+                    );
+                  })}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleClearAll}
+                  disabled={!hasActiveFilters}
+                  className={cn(
+                    "sx-btn inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border px-4 text-sm font-semibold transition-colors",
+                    isPinned ? "min-h-10 py-1.5" : "min-h-11 py-2",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-hero-blue)]",
+                    hasActiveFilters
+                      ? "border-border bg-card text-foreground shadow-2xs hover:border-[var(--color-hero-blue)]/40 hover:bg-muted/60"
+                      : "cursor-not-allowed border-border/50 bg-muted/30 text-muted-foreground/60",
+                  )}
+                >
+                  <RefreshCcw size={15} aria-hidden="true" />
+                  <span>{t("clear")}</span>
+                </button>
+              </div>
+            )}
+
+            {/* Animated Active Filter Chips */}
+            <AnimatePresence initial={false}>
+              {hasActiveFilters ? (
+                <motion.div
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.16 }}
+                  aria-label={t("activeFiltersLabel")}
+                  className="flex flex-wrap items-center gap-2"
+                >
+                  <AnimatePresence initial={false}>
+                    {activeChips.map((chip) => (
+                      <motion.button
+                        key={`${chip.key}-${chip.value}`}
+                        type="button"
+                        initial={{ opacity: 0, scale: 0.9 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        transition={{ duration: 0.15 }}
+                        onClick={() =>
+                          handleToggleValue(chip.key, chip.value, false)
+                        }
+                        aria-label={t("removeFilter", { label: chip.label })}
+                        className="inline-flex min-h-8 items-center gap-1.5 rounded-full border border-[var(--color-hero-blue)]/30 bg-[var(--color-hero-blue)]/10 px-3 py-1 text-xs font-semibold text-[var(--color-hero-blue-dark)] transition-colors hover:bg-[var(--color-hero-blue)]/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-hero-blue)] dark:text-sky-300"
+                      >
+                        <span>{chip.label}</span>
+                        <X size={13} aria-hidden="true" />
+                      </motion.button>
+                    ))}
+                  </AnimatePresence>
+                </motion.div>
+              ) : null}
+            </AnimatePresence>
+          </div>
+
+          {/* Subtle GPU scroll-progress hairline when docked */}
+          {isPinned ? (
+            <motion.div
+              aria-hidden="true"
+              style={{ scaleX: scrollYProgress }}
+              className="pointer-events-none absolute right-4 bottom-0 left-4 h-[2px] origin-left rounded-full bg-gradient-to-r from-[var(--color-hero-blue)]/40 via-[var(--color-hero-blue)] to-sky-400/70 rtl:origin-right"
+            />
+          ) : null}
+        </div>
+      </motion.section>
+    </>
   );
 }
-
