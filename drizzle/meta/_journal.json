@@ -183,6 +183,20 @@
       "when": 1790926279000,
       "tag": "0026_course_learning_outcomes",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1795760392952,
+      "tag": "0027_eminent_christian_walker",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1796369487207,
+      "tag": "0028_odd_mojo",
+      "breakpoints": true
     }
   ]
 }
