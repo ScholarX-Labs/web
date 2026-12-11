@@ -1,5 +1,5 @@
 import { and, eq, isNull, lt } from "drizzle-orm";
-import { db } from "@/db";
+import { db, type DB } from "@/db";
 import {
   dbCertificateArtifactQueue,
   type OutboxStatus,
@@ -33,10 +33,12 @@ function mapRow(
 export class DrizzleCertificateQueueRepository
   implements ICertificateQueueRepository
 {
+  constructor(private readonly executor: DB = db) {}
+
   async createOutboxRow(
     input: CreateOutboxRowInput,
   ): Promise<CertificateQueueOutboxRecord> {
-    const rows = await db
+    const rows = await this.executor
       .insert(dbCertificateArtifactQueue)
       .values({
         artifactId: input.artifactId,
@@ -51,7 +53,7 @@ export class DrizzleCertificateQueueRepository
 
     if (!rows[0]) {
       // Conflict — return existing row
-      const existing = await db
+      const existing = await this.executor
         .select()
         .from(dbCertificateArtifactQueue)
         .where(eq(dbCertificateArtifactQueue.messageId, input.messageId))
@@ -66,7 +68,7 @@ export class DrizzleCertificateQueueRepository
   async markPublished(
     input: MarkOutboxPublishedInput,
   ): Promise<void> {
-    await db
+    await this.executor
       .update(dbCertificateArtifactQueue)
       .set({
         status: "published",
@@ -81,7 +83,7 @@ export class DrizzleCertificateQueueRepository
     limit: number,
   ): Promise<UnpublishedOutboxRow[]> {
     const cutoff = new Date(Date.now() - olderThanMs);
-    const rows = await db
+    const rows = await this.executor
       .select({
         id: dbCertificateArtifactQueue.id,
         artifactId: dbCertificateArtifactQueue.artifactId,
