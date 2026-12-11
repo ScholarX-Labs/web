@@ -4,6 +4,24 @@ import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
   output: "standalone",
+  outputFileTracingIncludes: {
+    "/api/courses/[courseId]/certificate": [
+      "./public/certificate-template.png",
+      "./public/fonts/certificates/**/*",
+    ],
+    "/certificates/[certificateNumber]/download": [
+      "./public/certificate-template.png",
+      "./public/fonts/certificates/**/*",
+    ],
+    "/courses/[slug]/lessons/[lessonId]": [
+      "./public/certificate-template.png",
+      "./public/fonts/certificates/**/*",
+    ],
+    "/[locale]/courses/[slug]/lessons/[lessonId]": [
+      "./public/certificate-template.png",
+      "./public/fonts/certificates/**/*",
+    ],
+  },
   images: {
     unoptimized: process.env.NODE_ENV === "development",
     formats: ["image/avif", "image/webp"],
