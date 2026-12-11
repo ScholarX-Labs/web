@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useEffect, useCallback, useState } from "react";
+import { VideoOff } from "lucide-react";
 import { useLessonProgress } from "@/hooks/use-lesson-progress";
 import { useBunnyCdnToken } from "@/hooks/use-bunny-cdn-token";
 import { VideoPlayer } from "./video-player";
@@ -16,6 +17,8 @@ import { syncLessonProgress } from "@/actions/course.actions";
 import { toast } from "sonner";
 import type { MediaPlayerInstance } from "@vidstack/react";
 import type { LessonSummary } from "@/types/course.types";
+import type { LearnerLessonResourceViewModel } from "@/domain/courses/lesson-resources/contracts/lesson-resource.types";
+import { ResourcesBottomSheet } from "./resources-bottom-sheet";
 import { CourseCertificateLinkCard } from "@/components/certificates/course-certificate-link-card";
 import {
   CourseCompletionCelebration,
@@ -36,6 +39,7 @@ interface LessonClientBridgeProps {
   prevLesson?: { id: string; title: string };
   nextLesson?: { id: string; title: string };
   lessons: LessonSummary[]; // The full curriculum array
+  resources?: LearnerLessonResourceViewModel[];
   initialIsCompleted?: boolean;
   certificateLink?: {
     certificateNumber: string;
@@ -65,6 +69,7 @@ export function LessonClientBridge({
   prevLesson,
   nextLesson,
   lessons,
+  resources = [],
   initialIsCompleted = false,
   certificateLink,
 }: LessonClientBridgeProps) {
@@ -72,7 +77,7 @@ export function LessonClientBridge({
   const completionToastShownRef = useRef(false);
   const courseCompletionHandledRef = useRef(false);
   const certificateReadyTimerRef = useRef<number | null>(null);
-  const { isFocusMode } = useUILayoutStore();
+  const { isFocusMode, setResourcesSheetOpen } = useUILayoutStore();
   const [courseCompletion, setCourseCompletion] = useState<{
     phase: CourseCompletionCelebrationPhase;
     certificateUrl?: string;
@@ -137,7 +142,8 @@ export function LessonClientBridge({
     courseCompletionHandledRef.current = false;
     setCourseCompletion(null);
     setPlaybackCompleted(false);
-  }, [lessonId]);
+    setResourcesSheetOpen(false);
+  }, [lessonId, setResourcesSheetOpen]);
 
   const syncToServer = useCallback(async () => {
     const p = progressRef.current;
@@ -293,18 +299,20 @@ export function LessonClientBridge({
         onDismiss={() => setCourseCompletion(null)}
       />
 
-      <main
+      <div
+        role="region"
+        aria-label="Lesson workspace"
         className={cn(
-          "flex flex-1 flex-col lg:flex-row mx-auto transition-all duration-700",
+          "flex flex-1 flex-col lg:flex-row mx-auto transition-all duration-500",
           isFocusMode
-            ? "w-screen max-w-none p-10 min-h-[100vh] justify-center items-center gap-0"
+            ? "w-screen max-w-none p-6 sm:p-10 min-h-[100vh] justify-center items-center gap-0"
             : "w-full max-w-[1800px] p-4 lg:p-6 xl:p-8 gap-6 items-start",
         )}
       >
         {/* ── LEFT: VIDEO + META ───────────────────────────── */}
         <div
           className={cn(
-            "flex flex-col min-w-0 transition-all duration-700",
+            "flex flex-col min-w-0 transition-all duration-500",
             isFocusMode ? "w-full max-w-[1400px] gap-0" : "flex-1 gap-5",
           )}
         >
@@ -318,8 +326,11 @@ export function LessonClientBridge({
 
             if (!mediaSrc) {
               return (
-                <div className="w-full aspect-video rounded-3xl bg-white/5 flex items-center justify-center text-white/40">
-                  Video unavailable
+                <div className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-2xl border border-white/10 bg-[#0C1324]/80 text-slate-300 lg:rounded-3xl">
+                  <div className="flex size-12 items-center justify-center rounded-full border border-white/10 bg-white/[0.05]">
+                    <VideoOff className="size-5 text-slate-400" aria-hidden="true" />
+                  </div>
+                  <p className="text-sm font-medium">Video unavailable for this lesson</p>
                 </div>
               );
             }
@@ -390,6 +401,7 @@ export function LessonClientBridge({
             hasTasks={hasTasks}
             tasksCompleted={allTasksCompleted}
             onOpenTasks={() => setIsTasksModalOpen(true)}
+            resources={resources}
           />
           
           <LessonTasksModal
@@ -398,6 +410,14 @@ export function LessonClientBridge({
             courseId={courseId}
             lessonId={lessonId}
           />
+
+          {resources.length > 0 && (
+            <ResourcesBottomSheet
+              resources={resources}
+              courseId={courseId}
+              lessonId={lessonId}
+            />
+          )}
         </div>
 
         {/* ── RIGHT: CURRICULUM SIDEBAR ───────────────────── */}
@@ -417,7 +437,7 @@ export function LessonClientBridge({
             ),
           }}
         />
-      </main>
+      </div>
     </>
   );
 }
