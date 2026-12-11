@@ -1,5 +1,5 @@
 import { and, eq, lte, or, sql } from "drizzle-orm";
-import { db } from "@/db";
+import { db, type DB } from "@/db";
 import {
   dbCertificateArtifacts,
   type ArtifactType,
@@ -53,10 +53,12 @@ function mapRow(
 export class DrizzleCertificateArtifactRepository
   implements ICertificateArtifactRepository
 {
+  constructor(private readonly executor: DB = db) {}
+
   async findRequiredArtifact(
     key: ArtifactKey,
   ): Promise<CertificateArtifactRecord | null> {
-    const rows = await db
+    const rows = await this.executor
       .select()
       .from(dbCertificateArtifacts)
       .where(
@@ -74,7 +76,7 @@ export class DrizzleCertificateArtifactRepository
   async findById(
     artifactId: string,
   ): Promise<CertificateArtifactRecord | null> {
-    const rows = await db
+    const rows = await this.executor
       .select()
       .from(dbCertificateArtifacts)
       .where(eq(dbCertificateArtifacts.id, artifactId))
@@ -86,13 +88,13 @@ export class DrizzleCertificateArtifactRepository
   async createPending(
     input: CreateArtifactInput,
   ): Promise<CertificateArtifactRecord> {
-    const rows = await db
+    const rows = await this.executor
       .insert(dbCertificateArtifacts)
       .values({
         certificateId: input.certificateId,
         artifactType: input.artifactType,
         templateVersion: input.templateVersion,
-        storageProvider: input.storageProvider ?? "azure_blob",
+        storageProvider: input.storageProvider ?? "vercel_blob",
         status: "pending",
         attempts: 0,
       })
@@ -126,7 +128,7 @@ export class DrizzleCertificateArtifactRepository
     input: MarkGeneratingInput,
   ): Promise<CertificateArtifactRecord | null> {
     const now = new Date();
-    const rows = await db
+    const rows = await this.executor
       .update(dbCertificateArtifacts)
       .set({
         status: "generating",
@@ -155,7 +157,7 @@ export class DrizzleCertificateArtifactRepository
     input: MarkPendingForRegenerationInput,
   ): Promise<CertificateArtifactRecord | null> {
     const now = new Date();
-    const rows = await db
+    const rows = await this.executor
       .update(dbCertificateArtifacts)
       .set({
         status: "pending",
@@ -178,10 +180,11 @@ export class DrizzleCertificateArtifactRepository
 
   async markReady(input: MarkReadyInput): Promise<void> {
     const now = new Date();
-    await db
+    await this.executor
       .update(dbCertificateArtifacts)
       .set({
         status: "ready",
+        ...(input.storageProvider ? { storageProvider: input.storageProvider } : {}),
         storageContainer: input.storageContainer,
         storageKey: input.storageKey,
         contentType: input.contentType,
@@ -198,7 +201,7 @@ export class DrizzleCertificateArtifactRepository
 
   async markFailed(input: MarkFailedInput): Promise<void> {
     const now = new Date();
-    await db
+    await this.executor
       .update(dbCertificateArtifacts)
       .set({
         status: "failed",
