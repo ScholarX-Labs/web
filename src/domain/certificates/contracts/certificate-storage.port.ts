@@ -1,5 +1,7 @@
+import type { StorageProvider } from "@/db/schema/certificates-db.schema";
+
 /**
- * Storage port — abstracts Azure Blob Storage, R2, S3, or in-memory.
+ * Storage port — abstracts Vercel Blob, Azure Blob Storage, or in-memory.
  * Application services depend only on this interface.
  */
 export interface CertificateStorageUploadInput {
@@ -12,6 +14,8 @@ export interface CertificateStorageUploadInput {
 export interface CertificateStorageDownloadUrlInput {
   key: string;
   container: string;
+  /** Stored provider for this artifact; enables multi-provider read fallback */
+  storageProvider?: StorageProvider;
   /** TTL in seconds for signed URLs */
   expiresInSeconds?: number;
   /** Filename hint for Content-Disposition header in generated signed URLs */
@@ -24,11 +28,17 @@ export interface CertificateStorageMetadata {
 }
 
 export interface ICertificateStoragePort {
+  /** Active storage provider used by upload() */
+  readonly primaryProvider?: StorageProvider;
   upload(input: CertificateStorageUploadInput): Promise<void>;
   getDownloadUrl(input: CertificateStorageDownloadUrlInput): Promise<string>;
-  delete(key: string, container: string): Promise<void>;
+  delete(key: string, container: string, storageProvider?: StorageProvider): Promise<void>;
   /** Check if a blob exists and return its metadata, or null if not found */
-  getMetadata(key: string, container: string): Promise<CertificateStorageMetadata | null>;
+  getMetadata(
+    key: string,
+    container: string,
+    storageProvider?: StorageProvider,
+  ): Promise<CertificateStorageMetadata | null>;
 }
 
 /**
