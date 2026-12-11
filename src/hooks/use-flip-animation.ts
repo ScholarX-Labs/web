@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useRef } from "react";
 
 interface FlipPlayOptions {
   duration?: number;
@@ -18,22 +18,38 @@ interface FlipAnimationApi {
   ) => Promise<void>;
 }
 
+const DEFAULT_TARGET_RADIUS = "28px";
+
 export function useFlipAnimation(): FlipAnimationApi {
+  const targetBorderRadiusRef = useRef<string>(DEFAULT_TARGET_RADIUS);
+
   const applyInverseFromRect = useCallback(
     (element: HTMLElement, originRect: DOMRect) => {
+      // Clear any stale inline FLIP styles (e.g. React Strict Mode double layout effect)
+      // before measuring the un-transformed target layout rect.
+      element.style.transition = "none";
+      element.style.transform = "";
+      element.style.transformOrigin = "";
+      element.style.borderRadius = "";
+      element.style.opacity = "";
+
       const currentRect = element.getBoundingClientRect();
+      if (currentRect.width <= 0 || currentRect.height <= 0) return;
+
+      const computedRadius = getComputedStyle(element).borderRadius;
+      targetBorderRadiusRef.current =
+        computedRadius && computedRadius !== "0px"
+          ? computedRadius
+          : DEFAULT_TARGET_RADIUS;
 
       const dx = originRect.left - currentRect.left;
       const dy = originRect.top - currentRect.top;
-      const scaleX = originRect.width / currentRect.width;
-      const scaleY = originRect.height / currentRect.height;
+      const scaleX = Math.max(originRect.width / currentRect.width, 0.2);
+      const scaleY = Math.max(originRect.height / currentRect.height, 0.2);
+      const compensatedRadius = Math.round(16 / scaleX);
 
-      const safeScaleX = Math.max(scaleX, 0.2);
-      const compensatedRadius = Math.round(16 / safeScaleX);
-
-      element.style.transition = "none";
       element.style.transformOrigin = "top left";
-      element.style.transform = `translate(${dx}px, ${dy}px) scale(${safeScaleX}, ${Math.max(scaleY, 0.2)})`;
+      element.style.transform = `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`;
       element.style.borderRadius = `${compensatedRadius}px`;
       element.style.overflow = "hidden";
 
@@ -51,18 +67,39 @@ export function useFlipAnimation(): FlipAnimationApi {
         onComplete,
       } = options;
 
+      const targetRadius =
+        targetBorderRadiusRef.current || DEFAULT_TARGET_RADIUS;
+      const fromTransform =
+        element.style.transform || "translate(0px, 0px) scale(1, 1)";
+      const fromRadius = element.style.borderRadius || targetRadius;
+
       return new Promise<void>((resolve) => {
+        let settled = false;
+        const finish = (cancelAnimation: boolean) => {
+          if (settled) return;
+          settled = true;
+          element.style.willChange = "auto";
+          element.style.transform = "";
+          element.style.transformOrigin = "";
+          element.style.borderRadius = "";
+          if (cancelAnimation) {
+            animation.cancel();
+          }
+          onComplete?.();
+          resolve();
+        };
+
         element.style.willChange = "transform, border-radius";
 
         const animation = element.animate(
           [
             {
-              transform: element.style.transform,
-              borderRadius: element.style.borderRadius,
+              transform: fromTransform,
+              borderRadius: fromRadius,
             },
             {
               transform: "translate(0px, 0px) scale(1, 1)",
-              borderRadius: "28px",
+              borderRadius: targetRadius,
             },
           ],
           {
@@ -72,15 +109,8 @@ export function useFlipAnimation(): FlipAnimationApi {
           },
         );
 
-        animation.onfinish = () => {
-          element.style.willChange = "auto";
-          element.style.transform = "";
-          element.style.transformOrigin = "";
-          element.style.borderRadius = "";
-          animation.cancel();
-          onComplete?.();
-          resolve();
-        };
+        animation.onfinish = () => finish(true);
+        animation.oncancel = () => finish(false);
       });
     },
     [],
@@ -99,6 +129,17 @@ export function useFlipAnimation(): FlipAnimationApi {
       } = options;
 
       const currentRect = element.getBoundingClientRect();
+      if (currentRect.width <= 0 || currentRect.height <= 0) {
+        onComplete?.();
+        return Promise.resolve();
+      }
+
+      const computedRadius = getComputedStyle(element).borderRadius;
+      const fromRadius =
+        computedRadius && computedRadius !== "0px"
+          ? computedRadius
+          : targetBorderRadiusRef.current || DEFAULT_TARGET_RADIUS;
+
       const dx = targetRect.left - currentRect.left;
       const dy = targetRect.top - currentRect.top;
       const scaleX = Math.max(targetRect.width / currentRect.width, 0.2);
@@ -106,13 +147,28 @@ export function useFlipAnimation(): FlipAnimationApi {
       const compensatedRadius = Math.round(16 / scaleX);
 
       return new Promise<void>((resolve) => {
+        let settled = false;
+        const finish = (cancelAnimation: boolean) => {
+          if (settled) return;
+          settled = true;
+          element.style.willChange = "auto";
+          if (cancelAnimation) {
+            // Keep the sheet hidden while AnimatePresence fades the backdrop out.
+            element.style.opacity = "0";
+            animation.cancel();
+          }
+          onComplete?.();
+          resolve();
+        };
+
         element.style.willChange = "transform, border-radius";
+        element.style.transformOrigin = "top left";
 
         const animation = element.animate(
           [
             {
               transform: "translate(0px, 0px) scale(1, 1)",
-              borderRadius: "28px",
+              borderRadius: fromRadius,
             },
             {
               transform: `translate(${dx}px, ${dy}px) scale(${scaleX}, ${scaleY})`,
@@ -126,12 +182,8 @@ export function useFlipAnimation(): FlipAnimationApi {
           },
         );
 
-        animation.onfinish = () => {
-          element.style.willChange = "auto";
-          animation.cancel();
-          onComplete?.();
-          resolve();
-        };
+        animation.onfinish = () => finish(true);
+        animation.oncancel = () => finish(false);
       });
     },
     [],
