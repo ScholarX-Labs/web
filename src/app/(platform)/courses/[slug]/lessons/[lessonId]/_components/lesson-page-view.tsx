@@ -4,6 +4,10 @@ import { LessonLayoutShell } from "./lesson-layout-shell";
 import { LessonHeader } from "./lesson-header";
 import { LessonClientBridge } from "./lesson-client-bridge";
 import { createNextCourseDomain } from "@/domain/courses";
+import {
+  createLessonResourcesService,
+  type LearnerLessonResourceViewModel,
+} from "@/domain/courses/lesson-resources";
 import type { LearnerCertificateLinkDto } from "@/domain/certificates/application/certificate-verification-query.service";
 import { isNextCourseError } from "@/domain/courses/application/next-course.errors";
 import { getSession, requireSession } from "@/lib/dal";
@@ -74,54 +78,62 @@ export async function LessonPageView({
   const allLessons = lessonData.allLessons;
   const lessonIndex = allLessons.findIndex((l) => l.id === currentLesson.id);
   const canonicalCourseSlug = lessonData.course.slug;
-  let certificateLink: LearnerCertificateLinkDto | null = null;
 
-  try {
-    certificateLink = await ensureCourseCompletionCertificate({
+  const [certificateResult, resourcesResult] = await Promise.allSettled([
+    ensureCourseCompletionCertificate({
       userId: session.user.id,
       courseId: lessonData.course.id,
       courseTitle: lessonData.course.title,
       recipientName:
         session.user.name ?? session.user.email ?? "ScholarX Learner",
       recipientEmail: session.user.email,
-    });
-  } catch (error) {
-    console.error("[LessonPage] Certificate repair guard failed:", error);
+    }),
+    createLessonResourcesService().listActiveForLearner(
+      lessonData.course.id,
+      currentLesson.id,
+    ),
+  ]);
+
+  let certificateLink: LearnerCertificateLinkDto | null = null;
+  if (certificateResult.status === "fulfilled") {
+    certificateLink = certificateResult.value;
+  } else {
+    console.error("[LessonPage] Certificate repair guard failed:", certificateResult.reason);
+  }
+
+  let resources: LearnerLessonResourceViewModel[] = [];
+  if (resourcesResult.status === "fulfilled") {
+    resources = resourcesResult.value;
+  } else {
+    console.error("[LessonPage] Lesson resources load failed:", resourcesResult.reason);
   }
 
   return (
-    <LessonLayoutShell lessonKey={currentLesson.id}>
+    <LessonLayoutShell
+      lessonKey={currentLesson.id}
+      lessonId={currentLesson.id}
+      courseSlug={canonicalCourseSlug}
+    >
       <div
         key="ambient-mesh"
+        aria-hidden="true"
         className="pointer-events-none fixed inset-0 z-0 overflow-hidden"
       >
-        <div className="absolute inset-0 bg-[#050812]" />
-
-        <style>{`
-          @keyframes drift-halo {
-            0% { transform: translate(0, 0) scale(1); }
-            33% { transform: translate(50px, 80px) scale(1.15); }
-            66% { transform: translate(-30px, 40px) scale(0.9); }
-            100% { transform: translate(0, 0) scale(1); }
-          }
-          .animate-halo {
-            animation: drift-halo 30s ease-in-out infinite alternate;
-          }
-          .animate-halo-slow {
-            animation: drift-halo 45s ease-in-out infinite alternate-reverse;
-          }
-        `}</style>
-
-        <div className="animate-halo absolute -top-[20%] -left-[10%] h-[90vh] w-[90vh] rounded-full bg-blue-600/20 blur-[130px]" />
-        <div className="animate-halo-slow absolute top-[30%] -right-[5%] h-[70vh] w-[70vh] rounded-full bg-violet-600/15 blur-[110px]" />
-        <div className="animate-halo absolute -bottom-[10%] left-[25%] h-[60vh] w-[60vh] rounded-full bg-cyan-500/10 blur-[140px]" />
+        <div className="absolute inset-0 bg-[#060A14]" />
+        <div className="absolute -top-[18%] -start-[8%] h-[75vh] w-[75vh] rounded-full bg-[radial-gradient(circle,rgba(51,153,204,0.14),transparent_65%)] blur-3xl" />
+        <div className="absolute -bottom-[15%] end-[5%] h-[55vh] w-[55vh] rounded-full bg-[radial-gradient(circle,rgba(255,106,58,0.06),transparent_68%)] blur-3xl" />
       </div>
 
       <div
         key="lesson-content"
-        className="relative flex min-h-[100dvh] flex-col text-white font-sans"
+        className="relative z-10 flex min-h-[100dvh] flex-col font-sans text-white"
       >
-        <LessonHeader slug={canonicalCourseSlug} lessonTitle={currentLesson.title} />
+        <LessonHeader
+          slug={canonicalCourseSlug}
+          courseTitle={lessonData.course.title}
+          lessonTitle={currentLesson.title}
+          isCompleted={Boolean(currentLesson.isCompleted)}
+        />
 
         <Suspense fallback={<LessonLoadingSkeleton />}>
           <LessonClientBridge
@@ -138,6 +150,7 @@ export async function LessonPageView({
             prevLesson={allLessons[lessonIndex - 1]}
             nextLesson={allLessons[lessonIndex + 1]}
             lessons={allLessons}
+            resources={resources}
             initialIsCompleted={Boolean(currentLesson.isCompleted)}
             certificateLink={certificateLink}
           />
@@ -149,12 +162,12 @@ export async function LessonPageView({
 
 function LessonLoadingSkeleton() {
   return (
-    <div className="flex flex-1 flex-col lg:flex-row gap-6 p-6 lg:p-8 w-full max-w-[1800px] mx-auto animate-pulse">
+    <div className="mx-auto flex w-full max-w-[1800px] flex-1 animate-pulse flex-col gap-6 p-6 lg:flex-row lg:p-8">
       <div className="flex flex-1 flex-col gap-6">
-        <div className="aspect-video w-full rounded-3xl bg-white/5" />
-        <div className="h-40 w-full rounded-2xl bg-white/5" />
+        <div className="aspect-video w-full rounded-3xl border border-white/[0.08] bg-white/[0.04]" />
+        <div className="h-44 w-full rounded-2xl border border-white/[0.08] bg-white/[0.04]" />
       </div>
-      <div className="hidden lg:block w-80 xl:w-96 rounded-3xl bg-white/5" />
+      <div className="hidden w-80 rounded-3xl border border-white/[0.08] bg-white/[0.04] lg:block xl:w-96" />
     </div>
   );
 }
