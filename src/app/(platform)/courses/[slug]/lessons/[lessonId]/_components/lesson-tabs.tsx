@@ -3,85 +3,104 @@
 import { useState, useEffect, useRef, useCallback, startTransition } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  BookOpen, NotebookPen, FolderOpen, Plus, Trash2,
-  Clock, StickyNote
+  BookOpen,
+  NotebookPen,
+  FolderOpen,
+  Plus,
+  Trash2,
+  Clock,
+  StickyNote,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useNotes } from "@/hooks/use-notes";
 import { useUILayoutStore } from "@/store/ui-layout-store";
-
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Types
-// ─────────────────────────────────────────────────────────────────────────────
-
-interface Resource {
-  id: string;
-  type: "pdf" | "link" | "video" | "code";
-  title: string;
-  description: string;
-  url: string;
-  size?: string;
-}
+import type { LearnerLessonResourceViewModel } from "@/domain/courses/lesson-resources/contracts/lesson-resource.types";
 
 interface LessonTabsProps {
   lessonId: string;
   courseSlug: string;
   description?: string;
   content?: string;
-  resources?: Resource[];
+  resources?: LearnerLessonResourceViewModel[];
   initialTab?: TabId;
   onTabChange?: () => void;
 }
 
 type TabId = "overview" | "notes" | "resources";
 
-// ─────────────────────────────────────────────────────────────────────────────
-// Tab Bar
-// ─────────────────────────────────────────────────────────────────────────────
-
 const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
-  { id: "overview",  label: "Overview",  icon: <BookOpen    className="w-3.5 h-3.5" /> },
-  { id: "notes",     label: "Notes",     icon: <NotebookPen className="w-3.5 h-3.5" /> },
-  { id: "resources", label: "Resources", icon: <FolderOpen  className="w-3.5 h-3.5" /> },
+  {
+    id: "overview",
+    label: "Overview",
+    icon: <BookOpen className="size-3.5" aria-hidden="true" />,
+  },
+  {
+    id: "notes",
+    label: "Notes",
+    icon: <NotebookPen className="size-3.5" aria-hidden="true" />,
+  },
+  {
+    id: "resources",
+    label: "Resources",
+    icon: <FolderOpen className="size-3.5" aria-hidden="true" />,
+  },
 ];
-
-// ─────────────────────────────────────────────────────────────────────────────
-// Main Component
-// ─────────────────────────────────────────────────────────────────────────────
 
 export function LessonTabs({
   lessonId,
   courseSlug,
   description,
   content,
+  resources = [],
   initialTab,
   onTabChange,
 }: LessonTabsProps) {
-  const [activeTab, setActiveTab] = useState<TabId>(initialTab ?? "overview");
+  const hasResources = resources.length > 0;
+  const visibleTabs = hasResources
+    ? TABS
+    : TABS.filter((tab) => tab.id !== "resources");
+  const safeInitialTab: TabId =
+    initialTab === "resources" && !hasResources ? "overview" : (initialTab ?? "overview");
+
+  const [activeTab, setActiveTab] = useState<TabId>(safeInitialTab);
+  const resolvedActiveTab: TabId =
+    !hasResources && activeTab === "resources" ? "overview" : activeTab;
 
   // SRP: All notes CRUD logic delegated to useNotes hook
   const {
-    notes, noteInput, setNoteInput, editingId, editText, setEditText,
-    textareaRef, handleAddNote, handleDeleteNote, handleSaveEdit, startEdit, cancelEdit,
+    notes,
+    noteInput,
+    setNoteInput,
+    editingId,
+    editText,
+    setEditText,
+    textareaRef,
+    handleAddNote,
+    handleDeleteNote,
+    handleSaveEdit,
+    startEdit,
+    cancelEdit,
   } = useNotes({ lessonId, courseSlug });
 
   const { setResourcesSheetOpen } = useUILayoutStore();
 
-  // Handler for tab clicks — ensures Resources sheet opens even when already active
-  const handleTabClick = useCallback((tab: TabId) => {
-    setActiveTab(tab);
-    if (tab === "resources") {
-      setResourcesSheetOpen(true);
-    }
-    onTabChange?.();
-  }, [setResourcesSheetOpen, onTabChange]);
+  const handleTabClick = useCallback(
+    (tab: TabId) => {
+      if (tab === "resources" && !hasResources) return;
+      setActiveTab(tab);
+      if (tab === "resources") {
+        setResourcesSheetOpen(true);
+      }
+      onTabChange?.();
+    },
+    [hasResources, setResourcesSheetOpen, onTabChange],
+  );
 
-  // React to external tab override (run only once when initialTab first arrives)
   const seenInitialTabRef = useRef(initialTab);
   useEffect(() => {
     if (initialTab && initialTab !== seenInitialTabRef.current) {
       seenInitialTabRef.current = initialTab;
+      if (initialTab === "resources" && !hasResources) return;
       startTransition(() => {
         setActiveTab(initialTab);
       });
@@ -90,90 +109,117 @@ export function LessonTabs({
       }
       onTabChange?.();
     }
-  }, [initialTab, onTabChange, setResourcesSheetOpen]);
+  }, [hasResources, initialTab, onTabChange, setResourcesSheetOpen]);
 
   return (
-    <div className="flex flex-col rounded-2xl overflow-hidden border border-white/[0.08] bg-white/[0.03] backdrop-blur-sm">
+    <div className="flex flex-col overflow-hidden rounded-2xl border border-white/10 bg-[#0C1324]/75 backdrop-blur-sm">
       {/* Tab Bar */}
-      <div className="flex items-center gap-0.5 p-1.5 border-b border-white/[0.06] bg-white/[0.02]">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => handleTabClick(tab.id)}
-            className={cn(
-              "relative flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-all duration-200",
-              activeTab === tab.id
-                ? "text-white"
-                : "text-white/40 hover:text-white/70 hover:bg-white/[0.04]"
-            )}
-          >
-            {activeTab === tab.id && (
-              <motion.div
-                layoutId="tab-bg"
-                className="absolute inset-0 rounded-xl bg-white/[0.08] border border-white/10"
-                transition={{ type: "spring", stiffness: 400, damping: 30 }}
-              />
-            )}
-            <span className="relative z-10 flex items-center gap-1.5">
-              {tab.icon}
-              {tab.label}
-              {tab.id === "notes" && notes.length > 0 && (
-                <span className="ml-0.5 min-w-[16px] h-4 rounded-full bg-blue-500/30 text-blue-300 text-[9px] font-black flex items-center justify-center px-1">
-                  {notes.length}
-                </span>
+      <div
+        role="tablist"
+        aria-label="Lesson sections"
+        className="flex items-center gap-1 border-b border-white/[0.08] bg-white/[0.02] p-1.5"
+      >
+        {visibleTabs.map((tab) => {
+          const isSelected = resolvedActiveTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              id={`lesson-tab-${tab.id}`}
+              aria-selected={isSelected}
+              aria-controls={`lesson-tabpanel-${tab.id}`}
+              onClick={() => handleTabClick(tab.id)}
+              className={cn(
+                "relative flex min-h-10 items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]",
+                isSelected
+                  ? "text-white"
+                  : "text-slate-400 hover:bg-white/[0.05] hover:text-slate-100",
               )}
-            </span>
-          </button>
-        ))}
+            >
+              {isSelected && (
+                <motion.div
+                  layoutId="tab-bg"
+                  className="absolute inset-0 rounded-xl border border-[#3399cc]/35 bg-[#3399cc]/18"
+                  transition={{ duration: 0.24, ease: [0.2, 0.8, 0.2, 1] }}
+                />
+              )}
+              <span className="relative z-10 flex items-center gap-1.5">
+                {tab.icon}
+                <span>{tab.label}</span>
+                {tab.id === "notes" && notes.length > 0 && (
+                  <span className="ms-0.5 flex h-4 min-w-[18px] items-center justify-center rounded-full bg-[#3399cc]/30 px-1 text-[10px] font-bold text-sky-200 tabular-nums">
+                    {notes.length}
+                  </span>
+                )}
+                {tab.id === "resources" && hasResources && (
+                  <span className="ms-0.5 flex h-4 min-w-[18px] items-center justify-center rounded-full bg-[#3399cc]/30 px-1 text-[10px] font-bold text-sky-200 tabular-nums">
+                    {resources.length}
+                  </span>
+                )}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Tab Content */}
-      <div className="p-5">
+      <div className="p-5 sm:p-6">
         <AnimatePresence mode="wait">
           {/* ── OVERVIEW ── */}
-          {activeTab === "overview" && (
+          {resolvedActiveTab === "overview" && (
             <motion.div
               key="overview"
+              role="tabpanel"
+              id="lesson-tabpanel-overview"
+              aria-labelledby="lesson-tab-overview"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
-              className="text-white/70 text-sm leading-relaxed space-y-4"
+              transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+              className="space-y-4 text-sm leading-relaxed text-slate-200"
             >
               {description ? (
-                <div className="whitespace-pre-line text-white/80 font-normal">
+                <div className="whitespace-pre-line font-normal text-slate-200">
                   {description}
                 </div>
               ) : (
                 <p>
-                  In this session, you will explore strategic frameworks and proven techniques designed to optimize your scholarship applications, academic credentials, and interview readiness.
+                  In this session, you will explore strategic frameworks and
+                  proven techniques designed to optimize your scholarship
+                  applications, academic credentials, and interview readiness.
                 </p>
               )}
 
               {content && (
-                <div className="pt-3 border-t border-white/[0.08] text-white/60 text-xs whitespace-pre-line leading-relaxed">
+                <div className="whitespace-pre-line border-t border-white/[0.08] pt-4 text-sm leading-relaxed text-slate-300">
                   {content}
                 </div>
               )}
 
-              <p className="text-white/40 text-xs pt-1">
-                Make sure to review accompanying materials and check the lesson tasks to track your application milestones.
+              <p className="pt-1 text-xs text-slate-400">
+                {hasResources
+                  ? "Review the accompanying materials in Resources and check lesson tasks to track your milestones."
+                  : "Check the lesson tasks to track your application milestones."}
               </p>
             </motion.div>
           )}
 
           {/* ── NOTES ── */}
-          {activeTab === "notes" && (
+          {resolvedActiveTab === "notes" && (
             <motion.div
               key="notes"
+              role="tabpanel"
+              id="lesson-tabpanel-notes"
+              aria-labelledby="lesson-tab-notes"
               initial={{ opacity: 0, y: 6 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.18 }}
+              transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
               className="flex flex-col gap-4"
             >
               {/* Input Area */}
-              <div className="flex flex-col gap-2 rounded-xl bg-white/[0.04] border border-white/10 overflow-hidden focus-within:border-blue-500/40 focus-within:bg-blue-500/5 transition-all duration-300">
+              <div className="flex flex-col gap-2 overflow-hidden rounded-xl border border-white/12 bg-white/[0.04] transition-colors duration-200 focus-within:border-[#3399cc]/60 focus-within:bg-[#3399cc]/[0.06]">
                 <textarea
                   ref={textareaRef}
                   value={noteInput}
@@ -185,103 +231,120 @@ export function LessonTabs({
                     }
                   }}
                   placeholder="Type your note here… (⌘ + Enter to save)"
+                  aria-label="Write a lesson note"
                   rows={3}
-                  className="w-full bg-transparent p-4 text-sm text-white placeholder:text-white/20 resize-none outline-none leading-relaxed"
+                  className="w-full resize-none bg-transparent p-4 text-sm leading-relaxed text-white placeholder:text-slate-400 outline-none"
                 />
                 <div className="flex items-center justify-between px-4 pb-3">
-                  <div className="flex items-center gap-1.5 text-[10px] text-white/20 font-medium">
-                    <Clock className="w-3 h-3" />
-                    {new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false })}
+                  <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 tabular-nums">
+                    <Clock className="size-3.5" aria-hidden="true" />
+                    {new Date().toLocaleTimeString("en-US", {
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      hour12: false,
+                    })}
                   </div>
-                  <motion.button
-                    whileHover={{ scale: 1.03 }}
-                    whileTap={{ scale: 0.97 }}
+                  <button
+                    type="button"
                     onClick={handleAddNote}
                     disabled={!noteInput.trim()}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
+                      "sx-btn inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]",
                       noteInput.trim()
-                        ? "bg-blue-500 hover:bg-blue-400 text-white shadow-[0_0_12px_rgba(59,130,246,0.3)]"
-                        : "bg-white/5 text-white/20 cursor-not-allowed"
+                        ? "bg-[#3399cc] text-white hover:bg-[#2980b3]"
+                        : "cursor-not-allowed bg-white/[0.06] text-slate-500",
                     )}
                   >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add Note
-                  </motion.button>
+                    <Plus className="size-3.5" aria-hidden="true" />
+                    <span>Add Note</span>
+                  </button>
                 </div>
               </div>
 
               {/* Notes List */}
               {notes.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 py-8 text-center">
-                  <div className="w-12 h-12 rounded-2xl bg-white/[0.04] border border-white/[0.06] flex items-center justify-center">
-                    <StickyNote className="w-5 h-5 text-white/20" />
+                  <div className="flex size-12 items-center justify-center rounded-2xl border border-white/10 bg-white/[0.04]">
+                    <StickyNote
+                      className="size-5 text-slate-400"
+                      aria-hidden="true"
+                    />
                   </div>
                   <div className="flex flex-col gap-1">
-                    <span className="text-sm font-semibold text-white/30">No notes yet</span>
-                    <span className="text-xs text-white/20">Notes you add will be saved here</span>
+                    <span className="text-sm font-semibold text-slate-200">
+                      No notes yet
+                    </span>
+                    <span className="text-xs text-slate-400">
+                      Notes you add will be saved here
+                    </span>
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col gap-2">
+                <div className="flex flex-col gap-2.5">
                   <AnimatePresence initial={false}>
                     {notes.map((note) => (
                       <motion.div
                         key={note.id}
-                        initial={{ opacity: 0, height: 0, scale: 0.97 }}
-                        animate={{ opacity: 1, height: "auto", scale: 1 }}
-                        exit={{ opacity: 0, height: 0, scale: 0.97 }}
-                        transition={{ type: "spring", stiffness: 400, damping: 30 }}
-                        className="group flex flex-col gap-2 rounded-xl border border-white/[0.07] bg-white/[0.03] p-4 hover:border-white/10 transition-colors overflow-hidden"
+                        initial={{ opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, y: -6 }}
+                        transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+                        className="group flex flex-col gap-2 rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-white/20"
                       >
                         {editingId === note.id ? (
-                          /* Edit Mode */
                           <div className="flex flex-col gap-2">
                             <textarea
                               value={editText}
                               onChange={(e) => setEditText(e.target.value)}
                               autoFocus
                               rows={3}
-                              className="w-full bg-white/5 rounded-lg p-3 text-sm text-white outline-none border border-blue-500/30 resize-none leading-relaxed focus:border-blue-500/60"
+                              aria-label="Edit lesson note"
+                              className="w-full resize-none rounded-lg border border-[#3399cc]/40 bg-white/[0.06] p-3 text-sm leading-relaxed text-white outline-none focus:border-[#3399cc]"
                             />
-                            <div className="flex gap-2 justify-end">
+                            <div className="flex justify-end gap-2">
                               <button
+                                type="button"
                                 onClick={cancelEdit}
-                                className="px-3 py-1.5 text-xs font-semibold text-white/40 hover:text-white/70 transition-colors"
+                                className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
                               >
                                 Cancel
                               </button>
                               <button
+                                type="button"
                                 onClick={() => handleSaveEdit(note.id)}
-                                className="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-500/20 text-blue-300 hover:bg-blue-500/30 transition-colors"
+                                className="rounded-lg bg-[#3399cc]/25 px-3 py-1.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-[#3399cc]/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
                               >
                                 Save
                               </button>
                             </div>
                           </div>
                         ) : (
-                          /* View Mode */
                           <>
                             <button
                               type="button"
                               onClick={() => startEdit(note)}
                               aria-label={`Edit note ${note.id}`}
-                              className="text-left w-full text-sm text-white/70 leading-relaxed cursor-pointer hover:text-white/90 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30"
+                              className="w-full cursor-pointer text-start text-sm leading-relaxed text-slate-200 transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
                             >
                               {note.text}
                             </button>
                             <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-1.5 text-[10px] text-white/20 font-medium">
-                                <Clock className="w-3 h-3" />
-                                {note.timestamp} · {new Date(note.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+                              <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400 tabular-nums">
+                                <Clock className="size-3" aria-hidden="true" />
+                                {note.timestamp} ·{" "}
+                                {new Date(note.createdAt).toLocaleDateString(
+                                  "en-US",
+                                  { month: "short", day: "numeric" },
+                                )}
                               </div>
-                              <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className="flex gap-1 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                                 <button
+                                  type="button"
                                   onClick={() => handleDeleteNote(note.id)}
-                                  className="p-1.5 rounded-lg text-white/20 hover:text-red-400 hover:bg-red-500/10 transition-all"
+                                  className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-red-500/15 hover:text-red-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
                                   aria-label="Delete note"
                                 >
-                                  <Trash2 className="w-3 h-3" />
+                                  <Trash2 className="size-3.5" aria-hidden="true" />
                                 </button>
                               </div>
                             </div>
@@ -295,7 +358,43 @@ export function LessonTabs({
             </motion.div>
           )}
 
-          {/* Resources are handled by the ResourcesBottomSheet; removed inline rendering to avoid duplicate UI. */}
+          {/* ── RESOURCES ── */}
+          {resolvedActiveTab === "resources" && hasResources && (
+            <motion.div
+              key="resources"
+              role="tabpanel"
+              id="lesson-tabpanel-resources"
+              aria-labelledby="lesson-tab-resources"
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: [0.2, 0.8, 0.2, 1] }}
+              className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center"
+            >
+              <div className="flex items-center gap-3 text-start">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-[#3399cc]/30 bg-[#3399cc]/15 text-sky-300">
+                  <FolderOpen className="size-5" aria-hidden="true" />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-white">
+                    Lesson Materials &amp; Downloads
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    Access slide decks, worksheets, and reference links in the
+                    resources drawer.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setResourcesSheetOpen(true)}
+                className="sx-btn inline-flex min-h-10 shrink-0 items-center gap-2 rounded-xl bg-[#3399cc] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#2980b3] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
+              >
+                <FolderOpen className="size-3.5" aria-hidden="true" />
+                <span>Open Resources</span>
+              </button>
+            </motion.div>
+          )}
         </AnimatePresence>
       </div>
     </div>
