@@ -54,6 +54,8 @@ export const queryKeys = {
         [...queryKeys.admin.courses.detail(courseId), "lessons"] as const,
       detail: (courseId: string, lessonId: string) =>
         [...queryKeys.admin.lessons.all(courseId), lessonId] as const,
+      resources: (courseId: string, lessonId: string) =>
+        [...queryKeys.admin.lessons.detail(courseId, lessonId), "resources"] as const,
     },
     users: {
       all: () => [...queryKeys.admin.all, "users"] as const,
