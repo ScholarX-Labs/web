@@ -33,11 +33,13 @@ const STATIC_FILTER_MAP: Record<string, (course: Course) => boolean> = {
 interface CoursesFilterSectionProps {
   courses: Course[];
   categories: CourseCategory[];
+  translationNamespace?: "courses" | "bootcamp";
 }
 
 export function CoursesFilterSection({
   courses,
   categories,
+  translationNamespace = "courses",
 }: CoursesFilterSectionProps) {
   const { courseSearch, activeCourseFilters } = useUiStore();
   const categoryNames = useMemo(
@@ -82,7 +84,9 @@ export function CoursesFilterSection({
       ) : (
         <div className="flex flex-col items-center justify-center py-24 text-center">
           <p className="text-2xl font-bold text-hero-heading mb-2">
-            No courses found
+            {translationNamespace === "bootcamp"
+              ? "No BootCamps found"
+              : "No courses found"}
           </p>
           <p className="text-muted-foreground text-sm max-w-xs mb-6">
             Try a different search term or clear the active filters.
