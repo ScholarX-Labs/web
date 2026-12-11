@@ -2,18 +2,29 @@
 
 import {
   motion,
+  useMotionValue,
   useMotionValueEvent,
   useReducedMotion,
   useScroll,
+  useSpring,
+  useTransform,
+  type MotionValue,
 } from "framer-motion";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type MutableRefObject,
+  type PointerEvent,
+} from "react";
 import Image from "next/image";
 import {
   ArrowRight,
   Bot,
-  BookOpen,
+  Calendar,
   Compass,
-  Home,
+  GraduationCap,
   Info,
   LogIn,
   MessageCircle,
@@ -35,44 +46,165 @@ const SCHOLARX_HORIZONTAL_LOGO =
   "/ScholarX-Logo-horizontal-Blue-Solid-Small_ScholarX.png";
 
 const EXPAND_SCROLL_THRESHOLD = 50;
-const DOCK_EFFECT_WIDTH = 280;
-const DOCK_MAX_SCALE = 1.2;
-const DOCK_MIN_SCALE = 1;
-
-function getDockScale(
-  centerX: number | undefined,
-  mouseX: number | null,
-  active: boolean,
-) {
-  if (mouseX === null || centerX === undefined) {
-    return active ? 1.04 : DOCK_MIN_SCALE;
-  }
-
-  const minX = mouseX - DOCK_EFFECT_WIDTH / 2;
-  const maxX = mouseX + DOCK_EFFECT_WIDTH / 2;
-
-  if (centerX < minX || centerX > maxX) {
-    return active ? 1.02 : DOCK_MIN_SCALE;
-  }
-
-  const theta = ((centerX - minX) / DOCK_EFFECT_WIDTH) * 2 * Math.PI;
-  const cappedTheta = Math.min(Math.max(theta, 0), 2 * Math.PI);
-  const scaleFactor = (1 - Math.cos(cappedTheta)) / 2;
-
-  return DOCK_MIN_SCALE + scaleFactor * (DOCK_MAX_SCALE - DOCK_MIN_SCALE);
-}
+const DOCK_EFFECT_WIDTH = 260;
+const DOCK_MAX_SCALE = 1.15;
+const DOCK_LIFT_MULTIPLIER = 34;
+const DOCK_NEIGHBOR_PUSH = 7;
+const DOCK_SPRING = { stiffness: 380, damping: 26, mass: 0.5 } as const;
 
 function useNavItems() {
   const t = useTranslations("common");
 
   return [
-    { label: t("nav.home"), href: ROUTES.HOME, icon: Home },
-    { label: t("nav.about"), href: ROUTES.ABOUT, icon: Info },
-    { label: t("nav.courses"), href: ROUTES.COURSES, icon: BookOpen },
     { label: t("nav.opportunities"), href: ROUTES.OPPORTUNITIES, icon: Compass },
     { label: t("nav.aiSearch"), href: ROUTES.AI_SEARCH, icon: Bot },
+    { label: t("nav.bootcamp"), href: ROUTES.BOOTCAMP, icon: GraduationCap },
+    { label: t("nav.summit"), href: ROUTES.SUMMIT, icon: Calendar },
+    { label: t("nav.about"), href: ROUTES.ABOUT, icon: Info },
     { label: t("nav.contact"), href: ROUTES.CONTACT, icon: MessageCircle },
   ];
+}
+
+function DockNavItem({
+  item,
+  index,
+  active,
+  pointerX,
+  itemCentersRef,
+  registerItemEl,
+  shouldReduceMotion,
+}: {
+  item: ReturnType<typeof useNavItems>[number];
+  index: number;
+  active: boolean;
+  pointerX: MotionValue<number>;
+  itemCentersRef: MutableRefObject<number[]>;
+  registerItemEl: (index: number, el: HTMLDivElement | null) => void;
+  shouldReduceMotion: boolean;
+}) {
+  const Icon = item.icon;
+
+  const rawScale = useTransform(pointerX, (x) => {
+    if (shouldReduceMotion || !Number.isFinite(x)) {
+      return 1;
+    }
+
+    const centerX = itemCentersRef.current[index];
+    if (centerX === undefined) {
+      return 1;
+    }
+
+    const halfWidth = DOCK_EFFECT_WIDTH / 2;
+    const distance = Math.abs(x - centerX);
+    if (distance >= halfWidth) {
+      return 1;
+    }
+
+    const factor = (1 + Math.cos((distance / halfWidth) * Math.PI)) / 2;
+    return 1 + factor * (DOCK_MAX_SCALE - 1);
+  });
+
+  const rawOffsetX = useTransform(pointerX, (x) => {
+    if (shouldReduceMotion || !Number.isFinite(x)) {
+      return 0;
+    }
+
+    const centerX = itemCentersRef.current[index];
+    if (centerX === undefined) {
+      return 0;
+    }
+
+    const halfWidth = DOCK_EFFECT_WIDTH / 2;
+    const signedDist = centerX - x;
+    if (Math.abs(signedDist) >= halfWidth) {
+      return 0;
+    }
+
+    return Math.sin((signedDist / halfWidth) * Math.PI) * DOCK_NEIGHBOR_PUSH;
+  });
+
+  const smoothScale = useSpring(rawScale, DOCK_SPRING);
+  const smoothX = useSpring(rawOffsetX, DOCK_SPRING);
+  const smoothY = useTransform(
+    smoothScale,
+    (scale) => -(scale - 1) * DOCK_LIFT_MULTIPLIER,
+  );
+  const lensOpacity = useTransform(smoothScale, [1.005, DOCK_MAX_SCALE], [0, 1]);
+  const bloomOpacity = useTransform(
+    smoothScale,
+    [1.02, DOCK_MAX_SCALE],
+    [0, 0.85],
+  );
+  const bloomScale = useTransform(smoothScale, [1, DOCK_MAX_SCALE], [0.7, 1.05]);
+  const iconScale = useTransform(smoothScale, [1, DOCK_MAX_SCALE], [1, 1.08]);
+
+  return (
+    <motion.div
+      ref={(el) => registerItemEl(index, el)}
+      style={
+        shouldReduceMotion
+          ? undefined
+          : { x: smoothX, y: smoothY, scale: smoothScale }
+      }
+      className="relative origin-bottom rounded-full"
+    >
+      {!shouldReduceMotion ? (
+        <>
+          <motion.span
+            aria-hidden="true"
+            style={{ opacity: bloomOpacity, scaleX: bloomScale }}
+            className="pointer-events-none absolute -inset-x-1 -bottom-2.5 h-5 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(51,153,204,0.4),transparent_70%)] blur-md"
+          />
+          <motion.span
+            aria-hidden="true"
+            style={{ opacity: lensOpacity }}
+            className="pointer-events-none absolute inset-0 rounded-full bg-white/92 shadow-[inset_0_1px_0_rgba(255,255,255,1),0_0_0_1px_rgba(51,153,204,0.22),0_14px_28px_-14px_rgba(51,153,204,0.55)] dark:bg-white/12 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.24),0_0_0_1px_rgba(125,211,252,0.22),0_16px_30px_-14px_rgba(51,153,204,0.65)]"
+          />
+        </>
+      ) : null}
+      {active ? (
+        <>
+          <motion.span
+            layoutId="nav-indicator"
+            className="absolute inset-0 rounded-full bg-[var(--color-hero-blue)]/10 ring-1 ring-inset ring-[var(--color-hero-blue)]/18 dark:bg-white/10 dark:ring-white/12"
+            transition={{ type: "spring", stiffness: 420, damping: 32 }}
+          />
+          <motion.span
+            layoutId="nav-active-dot"
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0.5 left-1/2 size-1 -translate-x-1/2 rounded-full bg-[var(--color-hero-blue)] shadow-[0_0_8px_rgba(51,153,204,0.9)]"
+          />
+        </>
+      ) : null}
+      <Link
+        href={item.href}
+        title={item.label}
+        aria-current={active ? "page" : undefined}
+        className={cn(
+          "group/nav-item relative z-10 inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3 text-sm font-semibold tracking-normal",
+          "cursor-pointer select-none outline-none transition-colors duration-150 ease-[var(--ease-ui)]",
+          "focus-visible:ring-2 focus-visible:ring-[var(--color-hero-blue)]",
+          active
+            ? "text-[var(--color-hero-heading)] dark:text-white"
+            : "text-foreground/75 hover:text-[var(--color-hero-heading)] dark:hover:text-white",
+        )}
+      >
+        <motion.span
+          style={shouldReduceMotion ? undefined : { scale: iconScale }}
+          className={cn(
+            "flex size-6 shrink-0 items-center justify-center rounded-xl transition-colors duration-150",
+            active
+              ? "bg-[var(--color-hero-blue)]/14 text-[var(--color-hero-blue-text)] ring-1 ring-[var(--color-hero-blue)]/18 dark:bg-white/14 dark:text-white dark:ring-white/12"
+              : "bg-foreground/[0.045] text-foreground/60 ring-1 ring-foreground/[0.06] group-hover/nav-item:bg-[var(--color-hero-blue)]/12 group-hover/nav-item:text-[var(--color-hero-blue-text)] dark:group-hover/nav-item:text-sky-300",
+          )}
+          aria-hidden="true"
+        >
+          <Icon className="h-3.5 w-3.5" />
+        </motion.span>
+        {item.label}
+      </Link>
+    </motion.div>
+  );
 }
 
 function NavLinks({
@@ -83,152 +215,78 @@ function NavLinks({
   navItems: ReturnType<typeof useNavItems>;
 }) {
   const dockRef = useRef<HTMLDivElement>(null);
-  const linkRefs = useRef<(HTMLAnchorElement | null)[]>([]);
-  const [mouseX, setMouseX] = useState<number | null>(null);
-  const [itemCenters, setItemCenters] = useState<number[]>([]);
-  const shouldReduceMotion = useReducedMotion();
+  const dockLeftRef = useRef(0);
+  const itemElsRef = useRef<(HTMLDivElement | null)[]>([]);
+  const itemCentersRef = useRef<number[]>([]);
+  const pointerX = useMotionValue(Number.POSITIVE_INFINITY);
+  const shouldReduceMotion = useReducedMotion() ?? false;
 
-  const measureItems = useCallback(() => {
-    const dockRect = dockRef.current?.getBoundingClientRect();
-    if (!dockRect) return;
+  const registerItemEl = useCallback(
+    (index: number, el: HTMLDivElement | null) => {
+      itemElsRef.current[index] = el;
+    },
+    [],
+  );
 
-    setItemCenters(
-      linkRefs.current.map((item) => {
-        if (!item) return 0;
+  const measureDock = useCallback(() => {
+    const dockEl = dockRef.current;
+    if (!dockEl) return;
 
-        const rect = item.getBoundingClientRect();
-        return rect.left - dockRect.left + rect.width / 2;
-      }),
-    );
+    dockLeftRef.current = dockEl.getBoundingClientRect().left;
+    itemCentersRef.current = itemElsRef.current.map((el) => {
+      if (!el) return 0;
+      return el.offsetLeft + el.offsetWidth / 2;
+    });
   }, []);
 
   useEffect(() => {
-    measureItems();
-    window.addEventListener("resize", measureItems);
+    measureDock();
+    window.addEventListener("resize", measureDock);
+    return () => window.removeEventListener("resize", measureDock);
+  }, [measureDock]);
 
-    return () => window.removeEventListener("resize", measureItems);
-  }, [measureItems]);
-
-  const handleMouseMove = useCallback(
-    (event: React.MouseEvent<HTMLDivElement>) => {
-      if (shouldReduceMotion) return;
-
-      const rect = dockRef.current?.getBoundingClientRect();
-      if (!rect) return;
-
-      setMouseX(event.clientX - rect.left);
+  const handlePointerEnter = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      if (shouldReduceMotion || event.pointerType !== "mouse") return;
+      measureDock();
+      pointerX.set(event.clientX - dockLeftRef.current);
     },
-    [shouldReduceMotion],
+    [measureDock, pointerX, shouldReduceMotion],
   );
 
-  const handleMouseLeave = useCallback(() => {
-    setMouseX(null);
-  }, []);
+  const handlePointerMove = useCallback(
+    (event: PointerEvent<HTMLDivElement>) => {
+      if (shouldReduceMotion || event.pointerType !== "mouse") return;
+      pointerX.set(event.clientX - dockLeftRef.current);
+    },
+    [pointerX, shouldReduceMotion],
+  );
 
-  const closestIndex =
-    mouseX === null
-      ? null
-      : itemCenters.reduce(
-          (closest, center, index) => {
-            const distance = Math.abs(center - mouseX);
-            return distance < closest.distance ? { index, distance } : closest;
-          },
-          { index: -1, distance: Number.POSITIVE_INFINITY },
-        ).index;
+  const handlePointerLeave = useCallback(() => {
+    pointerX.set(Number.POSITIVE_INFINITY);
+  }, [pointerX]);
 
   return (
-    <motion.div
+    <div
       ref={dockRef}
-      className="flex items-end gap-1 overflow-visible rounded-full px-1 py-1"
-      onMouseMove={handleMouseMove}
-      onMouseEnter={measureItems}
-      onMouseLeave={handleMouseLeave}
+      onPointerEnter={handlePointerEnter}
+      onPointerMove={handlePointerMove}
+      onPointerLeave={handlePointerLeave}
+      className="relative flex items-end gap-1.5 overflow-visible rounded-full px-1 py-1"
     >
-      {navItems.map((item, index) => {
-        const Icon = item.icon;
-        const active = isActive(item.href);
-        const scale = shouldReduceMotion
-          ? active
-            ? 1.04
-            : 1
-          : getDockScale(itemCenters[index], mouseX, active);
-        const lift = mouseX === null ? 0 : -Math.round((scale - 1) * 42);
-        const isClosest = closestIndex === index;
-        const showDockBubble = mouseX !== null && isClosest;
-        const showActiveBubble = active && !showDockBubble;
-
-        return (
-          <motion.div
-            key={item.label}
-            animate={{ scale, y: lift }}
-            transition={{
-              type: "spring",
-              stiffness: mouseX === null ? 320 : 520,
-              damping: mouseX === null ? 26 : 30,
-              mass: 0.62,
-            }}
-            className="relative origin-bottom rounded-full will-change-transform"
-          >
-            {(showActiveBubble || showDockBubble) && (
-              <motion.span
-                layoutId={showDockBubble ? "nav-dock-glow" : "nav-indicator"}
-                className={cn(
-                  "absolute inset-0 rounded-full",
-                  showDockBubble
-                    ? "bg-white/90 shadow-[0_16px_32px_-18px_rgba(51,153,204,0.75),0_0_0_1px_rgba(51,153,204,0.18),inset_0_1px_0_rgba(255,255,255,0.95)] dark:bg-white/12 dark:shadow-[0_16px_34px_-18px_rgba(51,153,204,0.85),0_0_0_1px_rgba(255,255,255,0.12)]"
-                    : "bg-[var(--color-hero-blue)]/10",
-                )}
-                transition={{ type: "spring", stiffness: 420, damping: 30 }}
-              />
-            )}
-            {showDockBubble && (
-              <motion.span
-                layoutId="nav-dock-shadow"
-                className="pointer-events-none absolute -inset-x-2 -bottom-3 h-6 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(51,153,204,0.34),transparent_68%)] blur-md"
-                initial={{ opacity: 0, scale: 0.7 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.18 }}
-              />
-            )}
-            <Link
-              ref={(node) => {
-                linkRefs.current[index] = node;
-              }}
-              href={item.href}
-              title={item.label}
-              onFocus={() => setMouseX(itemCenters[index] ?? null)}
-              onBlur={() => setMouseX(null)}
-              className={cn(
-                "group/nav-item relative z-10 inline-flex h-10 items-center justify-center gap-2 rounded-full px-3 text-sm font-semibold tracking-normal",
-                "cursor-pointer select-none outline-none transition-colors duration-200",
-                "focus-visible:ring-3 focus-visible:ring-[var(--color-hero-blue)]/25",
-                active || showDockBubble
-                  ? "text-[var(--color-hero-heading)] dark:text-white"
-                  : "text-foreground/70 hover:text-[var(--color-hero-heading)] dark:hover:text-white",
-              )}
-            >
-              <span
-                className={cn(
-                  "flex size-6 shrink-0 items-center justify-center rounded-xl transition-all duration-200",
-                  active || showDockBubble
-                    ? "bg-[var(--color-hero-blue)]/12 text-[var(--color-hero-blue)] shadow-[inset_0_1px_0_rgba(255,255,255,0.85)] ring-1 ring-[var(--color-hero-blue)]/15 dark:bg-white/12 dark:text-white dark:ring-white/10"
-                    : "bg-foreground/[0.04] text-foreground/55 ring-1 ring-foreground/[0.06] group-hover/nav-item:bg-[var(--color-hero-blue)]/10 group-hover/nav-item:text-[var(--color-hero-blue)]",
-                )}
-                aria-hidden="true"
-              >
-                <Icon
-                  className={cn(
-                    "h-3.5 w-3.5 transition-transform duration-200",
-                    showDockBubble && "-translate-y-0.5 scale-110",
-                  )}
-                />
-              </span>
-              {item.label}
-            </Link>
-          </motion.div>
-        );
-      })}
-    </motion.div>
+      {navItems.map((item, index) => (
+        <DockNavItem
+          key={item.href}
+          item={item}
+          index={index}
+          active={isActive(item.href)}
+          pointerX={pointerX}
+          itemCentersRef={itemCentersRef}
+          registerItemEl={registerItemEl}
+          shouldReduceMotion={shouldReduceMotion}
+        />
+      ))}
+    </div>
   );
 }
 
@@ -267,15 +325,15 @@ function AuthButtons({ isLoggedIn }: { isLoggedIn: boolean }) {
             destination: ROUTES.SIGNIN,
           });
         }}
-        className="group inline-flex h-10 items-center gap-2 rounded-full border border-[var(--color-hero-blue)]/15 bg-white/75 px-4 text-sm font-semibold text-[var(--color-hero-heading)] shadow-sm backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--color-hero-blue)]/30 hover:bg-[var(--color-hero-blue)]/6 hover:text-[var(--color-hero-blue)] hover:shadow-[0_16px_32px_-24px_rgba(51,153,204,0.75)]"
+        className="sx-glass-pill sx-btn group inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full px-4 text-sm font-semibold text-[var(--color-hero-heading)] hover:border-[var(--color-hero-blue)]/35 hover:text-[var(--color-hero-blue-text)] dark:text-white dark:hover:text-sky-300"
       >
-        <LogIn className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+        <LogIn className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
         {t("auth.login")}
       </Link>
       <Button
         asChild
         size="sm"
-        className="group h-10 rounded-full bg-[linear-gradient(135deg,var(--color-hero-blue)_0%,#2563eb_60%,var(--color-hero-orange)_100%)] px-5 text-sm font-semibold text-white shadow-[0_18px_36px_-18px_rgba(51,153,204,0.9)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_22px_44px_-20px_rgba(51,153,204,1)]"
+        className="sx-btn group h-10 whitespace-nowrap rounded-full bg-[linear-gradient(135deg,var(--color-hero-blue)_0%,#2563eb_60%,var(--color-hero-orange)_100%)] px-5 text-sm font-semibold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_14px_30px_-14px_rgba(51,153,204,0.85)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.45),0_18px_36px_-14px_rgba(51,153,204,0.95)]"
       >
         <Link
           href={ROUTES.SIGNUP}
@@ -289,7 +347,7 @@ function AuthButtons({ isLoggedIn }: { isLoggedIn: boolean }) {
           }}
         >
           {t("auth.signup")}
-          <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5" />
+          <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 rtl:rotate-180 rtl:group-hover:-translate-x-0.5" />
         </Link>
       </Button>
     </div>
@@ -324,14 +382,10 @@ function DesktopHeader({
     >
       <motion.div
         className={cn(
-          "w-full max-w-7xl flex items-center justify-between",
-          "h-14",
-          "px-6",
-          "rounded-2xl",
-          "bg-background/70 dark:bg-[#0a0f1e]/70",
-          "backdrop-blur-2xl",
-          "border border-border/50 dark:border-white/[0.07]",
-          "shadow-sm",
+          "sx-glass-bar w-full max-w-7xl flex items-center justify-between",
+          "h-[58px]",
+          "px-4 lg:px-5",
+          "rounded-full",
         )}
         initial={{ opacity: 0, y: -20, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -342,7 +396,7 @@ function DesktopHeader({
           mass: 1,
         }}
       >
-        <Link href={ROUTES.HOME} className="shrink-0">
+        <Link href={ROUTES.HOME} className="inline-flex h-11 shrink-0 items-center">
           <Image
             alt={t("header.logoAlt")}
             src={SCHOLARX_HORIZONTAL_LOGO}
@@ -524,7 +578,7 @@ export default function PremiumHeaderClient({
 
   const isActive = (href: string) => {
     if (href === ROUTES.HOME) return pathname === href;
-    return pathname.startsWith(href);
+    return pathname === href || pathname.startsWith(`${href}/`);
   };
 
   return (
