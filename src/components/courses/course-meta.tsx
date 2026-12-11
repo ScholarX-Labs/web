@@ -7,6 +7,7 @@ interface CourseMetaProps {
   level?: "Beginner" | "Intermediate" | "Advanced" | string;
   videosCount?: number;
   studentsCount?: number;
+  underThresholdText?: string;
   className?: string;
 }
 
@@ -15,6 +16,7 @@ export function CourseMeta({
   level,
   videosCount,
   studentsCount,
+  underThresholdText,
   className,
 }: CourseMetaProps) {
   return (
@@ -48,7 +50,8 @@ export function CourseMeta({
       {studentsCount !== undefined && (
         <InlineEnrollmentBadge 
           count={studentsCount} 
-          label="enrolled" 
+          label="enrolled"
+          underThresholdText={underThresholdText}
           className="text-primary/80 font-medium" 
         />
       )}
