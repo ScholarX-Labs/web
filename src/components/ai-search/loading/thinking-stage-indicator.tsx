@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
+import { useTranslations } from "next-intl";
 import type { IndicatorConfig } from "./stage-timeline";
+import { APPLE_EASE_OUT, stageTextVariants } from "@/lib/ai-search-animations";
 
 interface ThinkingStageIndicatorProps {
   indicatorConfig: IndicatorConfig;
@@ -13,81 +14,44 @@ export function ThinkingStageIndicator({
   indicatorConfig,
   progress,
 }: ThinkingStageIndicatorProps) {
-  const [displayedText, setDisplayedText] = useState("");
-  const [showCursor, setShowCursor] = useState(true);
-  const shouldReduceMotion = useReducedMotion();
-
-  useEffect(() => {
-    let cancelled = false;
-    const timers: ReturnType<typeof setTimeout>[] = [];
-
-    if (shouldReduceMotion || !indicatorConfig.label) {
-      timers.push(setTimeout(() => {
-        if (cancelled) return;
-        setDisplayedText(indicatorConfig.label);
-      }, 0));
-      return () => {
-        cancelled = true;
-        timers.forEach(clearTimeout);
-      };
-    }
-
-    // Reset display via deferred callback
-    timers.push(setTimeout(() => {
-      if (cancelled) return;
-      setDisplayedText("");
-
-      // Schedule typewriter characters
-      indicatorConfig.label.split("").forEach((char, i) => {
-        timers.push(setTimeout(() => {
-          if (cancelled) return;
-          setDisplayedText((prev) => prev + char);
-        }, 40 + i * 40));
-      });
-    }, 0));
-
-    return () => {
-      cancelled = true;
-      timers.forEach(clearTimeout);
-    };
-  }, [indicatorConfig.label, shouldReduceMotion]);
-
-  useEffect(() => {
-    if (shouldReduceMotion) return;
-    const interval = setInterval(() => setShowCursor((v) => !v), 530);
-    return () => clearInterval(interval);
-  }, [shouldReduceMotion]);
+  const t = useTranslations("aiSearch");
+  const label = t(`loading.stages.${indicatorConfig.labelKey}`);
+  const percent = Math.round(progress * 100);
 
   return (
-    <div className="flex flex-col items-center gap-3 w-full max-w-md mx-auto">
+    <div className="mx-auto flex w-full max-w-md flex-col items-center gap-3">
       <AnimatePresence mode="wait">
         <motion.p
           key={indicatorConfig.stage}
-          initial={{ opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -4 }}
-          transition={{ duration: 0.3 }}
-          className="text-sm font-semibold tracking-wide text-foreground/80 text-center"
+          variants={stageTextVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          className="text-center text-sm font-semibold tracking-wide text-foreground/85"
           role="status"
           aria-live="polite"
         >
           <span
             className={`bg-gradient-to-r ${indicatorConfig.gradient} bg-clip-text text-transparent`}
           >
-            {displayedText}
+            {label}
           </span>
-          {showCursor && indicatorConfig.label && (
-            <span className="ml-0.5 text-foreground/40 animate-blink">▌</span>
-          )}
         </motion.p>
       </AnimatePresence>
 
-      <div className="w-full h-0.5 bg-foreground/5 rounded-full overflow-hidden">
+      <div
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={percent}
+        aria-label={label}
+        className="h-1 w-full overflow-hidden rounded-full bg-foreground/10"
+      >
         <motion.div
-          className={`h-full rounded-full bg-gradient-to-r ${indicatorConfig.gradient}`}
-          initial={{ width: 0 }}
-          animate={{ width: `${progress * 100}%` }}
-          transition={{ duration: 0.8, ease: [0.23, 1, 0.32, 1] }}
+          className={`h-full w-full origin-left rounded-full bg-gradient-to-r rtl:origin-right ${indicatorConfig.gradient}`}
+          initial={{ scaleX: 0 }}
+          animate={{ scaleX: progress }}
+          transition={{ duration: 0.65, ease: APPLE_EASE_OUT }}
         />
       </div>
     </div>
