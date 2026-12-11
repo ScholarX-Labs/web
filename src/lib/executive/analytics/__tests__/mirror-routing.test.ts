@@ -15,5 +15,6 @@ test("mirror routing includes executive KPI events", () => {
 test("mirror routing excludes product-only observational events", () => {
   assert.equal(shouldMirrorEvent(ANALYTICS_EVENTS.OPPORTUNITY_VIEW), false);
   assert.equal(shouldMirrorEvent(ANALYTICS_EVENTS.OPPORTUNITY_SAVE), false);
+  assert.equal(shouldMirrorEvent(ANALYTICS_EVENTS.LESSON_RESOURCE_CLICK), false);
 });
 
