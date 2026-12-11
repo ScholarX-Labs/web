@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { auth } from "@/lib/auth";
 import { createCourseProgressDomain, createNextCourseDomain } from "@/domain/courses";
 import { createCertificateDomain } from "@/domain/certificates/factory/certificate-services.factory";
+import { scheduleCertificateGeneration } from "@/lib/certificates/certificate-generation-runner";
 import type { CourseProgressResult } from "@/domain/courses/contracts";
 import { ROUTES } from "@/lib/routes";
 
@@ -164,6 +165,8 @@ export async function syncLessonProgress(
                 : "live",
               ruleVersion: progressResult.course.ruleVersion ?? "course_completion_v1",
             });
+
+          scheduleCertificateGeneration(certificateResult);
 
           return {
             success: true,
