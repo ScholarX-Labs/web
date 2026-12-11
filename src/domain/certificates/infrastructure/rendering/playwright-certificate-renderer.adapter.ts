@@ -1,4 +1,7 @@
 /**
+ * @deprecated Legacy Playwright/Chromium renderer retained for 1-release rollback
+ * (`CERTIFICATE_RENDERER_ADAPTER=playwright`). Prefer `PdfLibCertificateRendererAdapter`.
+ *
  * PlaywrightCertificateRendererAdapter
  *
  * Renders certificates to PDF (and optionally PNG) using Playwright/Chromium.
