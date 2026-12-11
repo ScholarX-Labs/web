@@ -1,8 +1,9 @@
-Skill Name:
-git-commit-manager
+---
+name: git-commit-manager
+description: Review all Git changes, then commit every changed file individually using Conventional Commits. Use when asked to commit changes, commit repository, create commits, git commit, or commit all files.
+---
 
-Description:
-Review all Git changes, then commit every changed file individually using Conventional Commits.
+# git-commit-manager
 
 Triggers:
 - commit changes
