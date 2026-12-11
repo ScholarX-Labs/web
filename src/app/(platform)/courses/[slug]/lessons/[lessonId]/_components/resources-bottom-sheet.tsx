@@ -1,117 +1,150 @@
 "use client";
 
-import { X, File, Link2, Video, Download, ExternalLink, FolderOpen } from "lucide-react";
-import { motion } from "framer-motion";
-import { DrawerPortal } from "@/components/ui/drawer-sheet";
+import { ExternalLink, FolderOpen, X } from "lucide-react";
 import { Drawer as VaulDrawer } from "vaul";
-import { AnimatedButton } from "@/components/ui/animated-button";
-import { useUILayoutStore } from "@/store/ui-layout-store";
+import { RESOURCE_TYPE_META } from "@/components/courses/resource-type-meta";
+import { DrawerPortal } from "@/components/ui/drawer-sheet";
+import type { LearnerLessonResourceViewModel } from "@/domain/courses/lesson-resources/contracts/lesson-resource.types";
+import { trackClientEvent } from "@/lib/executive/analytics/client";
+import { ANALYTICS_EVENTS } from "@/lib/executive/analytics/constants";
 import { cn } from "@/lib/utils";
-
-interface Resource {
-  id: string;
-  type: "pdf" | "link" | "video" | "code";
-  title: string;
-  description: string;
-  url: string;
-  size?: string;
-}
-
-const resourceMeta: Record<Resource["type"], { icon: React.ReactNode; color: string; bg: string }> = {
-  pdf:   { icon: <File className="w-4 h-4" />,   color: "text-red-400",    bg: "bg-red-500/10 border-red-500/20" },
-  code:  { icon: <File className="w-4 h-4" />,   color: "text-emerald-400",bg: "bg-emerald-500/10 border-emerald-500/20" },
-  link:  { icon: <Link2 className="w-4 h-4" />,  color: "text-blue-400",   bg: "bg-blue-500/10 border-blue-500/20" },
-  video: { icon: <Video className="w-4 h-4" />,  color: "text-violet-400", bg: "bg-violet-500/10 border-violet-500/20" },
-};
-
-const DEFAULT_RESOURCES: Resource[] = [
-  { id: "r1", type: "pdf",   title: "Lesson Presentation & Notes", description: "Comprehensive slide deck and summary notes in PDF format", url: "#", size: "2.4 MB" },
-  { id: "r2", type: "pdf",   title: "Application Strategy Guide",   description: "Step-by-step checklist and scholarship planning worksheet", url: "#", size: "1.1 MB" },
-  { id: "r3", type: "link",  title: "Official Opportunity Portal",   description: "Verified scholarship directory and external application portal", url: "https://www.scholar-x.org" },
-  { id: "r4", type: "video", title: "Supplemental Case Study",      description: "In-depth breakdown of winning applicant essays and profiles", url: "#" },
-];
+import { useUILayoutStore } from "@/store/ui-layout-store";
 
 interface ResourcesBottomSheetProps {
-  resources?: Resource[];
+  resources: LearnerLessonResourceViewModel[];
+  courseId: string;
+  lessonId: string;
 }
 
 /**
- * ResourcesBottomSheet — Vaul-based bottom sheet for lesson resources.
- *
- * Triggered by setResourcesSheetOpen(true) from the store.
- * Replaces navigating to a separate resources tab/page.
+ * ResourcesBottomSheet — Vaul-based bottom sheet for external lesson resources.
  */
-export function ResourcesBottomSheet({ resources = DEFAULT_RESOURCES }: ResourcesBottomSheetProps) {
+export function ResourcesBottomSheet({
+  resources,
+  courseId,
+  lessonId,
+}: ResourcesBottomSheetProps) {
   const { isResourcesSheetOpen, setResourcesSheetOpen } = useUILayoutStore();
 
+  const emitClickAnalytics = (resource: LearnerLessonResourceViewModel) => {
+    void trackClientEvent({
+      event: ANALYTICS_EVENTS.LESSON_RESOURCE_CLICK,
+      properties: {
+        courseId,
+        lessonId,
+        resourceId: resource.id,
+        resourceType: resource.type,
+        destinationHost: resource.destinationHost,
+      },
+    });
+  };
+
   return (
-    <VaulDrawer.Root open={isResourcesSheetOpen} onOpenChange={setResourcesSheetOpen}>
+    <VaulDrawer.Root
+      open={isResourcesSheetOpen}
+      onOpenChange={setResourcesSheetOpen}
+    >
       <DrawerPortal>
-        <VaulDrawer.Overlay className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm" />
-        <VaulDrawer.Content className="fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto max-h-[80%] flex-col rounded-t-[2rem] border border-white/10 bg-[#070d1e]/95 backdrop-blur-3xl shadow-[0_-8px_40px_rgba(0,0,0,0.4)]">
+        <VaulDrawer.Overlay className="fixed inset-0 z-50 bg-black/55 backdrop-blur-sm" />
+        <VaulDrawer.Content className="fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto max-h-[80%] flex-col rounded-t-[2rem] border border-white/12 bg-[#0B1222]/96 shadow-[0_-8px_40px_rgba(0,0,0,0.45)] backdrop-blur-3xl">
           {/* Drag Handle */}
           <div className="mx-auto mt-4 h-1.5 w-12 shrink-0 rounded-full bg-white/20" />
 
           {/* Sheet Header */}
-          <div className="flex items-center justify-between px-6 py-4 border-b border-white/[0.06]">
+          <div className="flex items-center justify-between border-b border-white/10 px-6 py-4">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-lg bg-violet-500/20 border border-violet-500/30 flex items-center justify-center">
-                <FolderOpen className="w-4 h-4 text-violet-400" />
+              <div className="flex size-9 items-center justify-center rounded-xl border border-[#3399cc]/30 bg-[#3399cc]/15">
+                <FolderOpen
+                  className="size-4 text-sky-300"
+                  aria-hidden="true"
+                />
               </div>
-              <div>
-                <VaulDrawer.Title className="text-sm font-bold text-white">Resources</VaulDrawer.Title>
-                <VaulDrawer.Description className="text-[10px] text-white/40">{resources.length} items</VaulDrawer.Description>
+              <div className="text-start">
+                <VaulDrawer.Title className="text-sm font-bold text-white">
+                  Resources
+                </VaulDrawer.Title>
+                <VaulDrawer.Description className="text-xs text-slate-400 tabular-nums">
+                  {resources.length} {resources.length === 1 ? "link" : "links"}
+                </VaulDrawer.Description>
               </div>
             </div>
-            <AnimatedButton
+            <button
+              type="button"
               aria-label="Close resources"
               onClick={() => setResourcesSheetOpen(false)}
-              className="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-center justify-center text-white/50 hover:text-white"
+              className="sx-btn flex size-9 items-center justify-center rounded-xl border border-white/12 bg-white/[0.06] text-slate-300 transition-colors hover:bg-white/[0.14] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
             >
-              <X className="w-4 h-4" />
-            </AnimatedButton>
+              <X className="size-4" aria-hidden="true" />
+            </button>
           </div>
 
           {/* Resource List */}
-          <div className="flex-1 overflow-y-auto px-6 py-4 flex flex-col gap-2 custom-scrollbar">
-            {resources.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-center text-white/40 gap-2">
-                <FolderOpen className="w-8 h-8 text-white/20" />
-                <p className="text-sm font-semibold">No additional resources for this lesson</p>
-                <p className="text-xs text-white/25">Downloadable materials will appear here when uploaded by the instructor.</p>
-              </div>
-            ) : (
-              resources.map((resource) => {
-                const meta = resourceMeta[resource.type];
-                const isExternal = resource.url.startsWith("http");
-                return (
-                  <motion.a
-                    key={resource.id}
-                    href={resource.url}
-                    target={isExternal ? "_blank" : undefined}
-                    rel={isExternal ? "noopener noreferrer" : undefined}
-                    download={!isExternal && resource.url !== "#" ? true : undefined}
-                    whileHover={{ x: 3 }}
-                    transition={{ type: "spring", stiffness: 400, damping: 28 }}
-                    className="group flex items-center gap-4 rounded-xl border border-white/[0.07] bg-white/[0.03] hover:border-white/10 hover:bg-white/[0.05] p-4 transition-all duration-200 cursor-pointer"
+          <div className="custom-scrollbar flex flex-1 flex-col gap-2.5 overflow-y-auto px-6 py-4 pb-8">
+            {resources.map((resource) => {
+              const meta = RESOURCE_TYPE_META[resource.type];
+              const Icon = meta.Icon;
+
+              return (
+                <a
+                  key={resource.id}
+                  href={resource.openHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => emitClickAnalytics(resource)}
+                  onAuxClick={(event) => {
+                    if (event.button === 1) {
+                      emitClickAnalytics(resource);
+                    }
+                  }}
+                  className="sx-card-lift group flex cursor-pointer items-center gap-4 rounded-xl border border-white/10 bg-white/[0.03] p-4 transition-colors duration-150 hover:border-white/20 hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#3399cc]"
+                >
+                  <div
+                    className={cn(
+                      "flex size-10 shrink-0 items-center justify-center rounded-xl border",
+                      meta.darkBgClass,
+                      meta.darkColorClass,
+                    )}
                   >
-                    <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center shrink-0 border", meta.bg, meta.color)}>
-                      {meta.icon}
+                    <Icon className="size-4" aria-hidden="true" />
+                  </div>
+
+                  <div className="flex min-w-0 flex-1 flex-col gap-1 text-start">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="truncate text-sm font-semibold text-slate-100 group-hover:text-white">
+                        {resource.title}
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                          meta.darkBgClass,
+                          meta.darkColorClass,
+                        )}
+                      >
+                        {meta.shortLabel}
+                      </span>
                     </div>
-                    <div className="flex flex-col gap-0.5 min-w-0 flex-1">
-                      <span className="text-sm font-semibold text-white/80 group-hover:text-white transition-colors truncate">{resource.title}</span>
-                      <span className="text-xs text-white/30 truncate">{resource.description}</span>
-                    </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      {resource.size && <span className="text-[10px] font-bold text-white/20 tabular-nums">{resource.size}</span>}
-                      <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center transition-colors opacity-60 group-hover:opacity-100", meta.bg, meta.color)}>
-                        {isExternal ? <ExternalLink className="w-3 h-3" /> : <Download className="w-3 h-3" />}
-                      </div>
-                    </div>
-                  </motion.a>
-                );
-              })
-            )}
+                    {resource.description && (
+                      <span className="line-clamp-2 text-xs text-slate-400">
+                        {resource.description}
+                      </span>
+                    )}
+                    <span className="text-[11px] font-medium text-slate-400">
+                      {resource.destinationHost}
+                    </span>
+                  </div>
+
+                  <div
+                    className={cn(
+                      "flex size-8 shrink-0 items-center justify-center rounded-lg border opacity-80 transition-opacity group-hover:opacity-100",
+                      meta.darkBgClass,
+                      meta.darkColorClass,
+                    )}
+                  >
+                    <ExternalLink className="size-3.5" aria-hidden="true" />
+                  </div>
+                </a>
+              );
+            })}
           </div>
         </VaulDrawer.Content>
       </DrawerPortal>
