@@ -1,12 +1,10 @@
-import { getTranslations } from "next-intl/server";
-import HomePage from "../page";
-import {
-  generateLocalizedMetadata,
-} from "@/lib/i18n/metadata";
-import { type Locale, isLocale, DEFAULT_LOCALE } from "@/lib/i18n/locales";
-
-export const revalidate = 86400;
-export const dynamic = "force-static";
+import { evaluate } from "flags/next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { generateLocalizedMetadata } from "@/lib/i18n/metadata";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "@/lib/i18n/locales";
+import { ROUTES } from "@/lib/routes";
+import { homepageVersionFlag, v3StudentStoriesFlag } from "@/flags";
+import { HomePageView } from "@/components/home/home-page-view";
 
 export async function generateMetadata({
   params,
@@ -14,15 +12,36 @@ export async function generateMetadata({
   params: Promise<{ locale: string }>;
 }) {
   const { locale: rawLocale } = await params;
-  const locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
   const t = await getTranslations({ locale, namespace: "home" });
 
   return generateLocalizedMetadata({
-    locale: locale as Locale,
+    locale,
     title: t("meta.title"),
     description: t("meta.description"),
-    pathname: "/",
+    pathname: ROUTES.HOME,
   });
 }
 
-export default HomePage;
+export default async function LocalizedHomePage({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}) {
+  const { locale: rawLocale } = await params;
+  const locale: Locale = isLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+  setRequestLocale(locale);
+
+  const [version, showStudentStories] = await evaluate([
+    homepageVersionFlag,
+    v3StudentStoriesFlag,
+  ]);
+
+  return (
+    <HomePageView
+      locale={locale}
+      version={version}
+      showStudentStories={showStudentStories}
+    />
+  );
+}
