@@ -6,49 +6,44 @@ import { Drawer } from "@/components/ui/drawer-sheet";
 import { useUILayoutStore } from "@/store/ui-layout-store";
 import { useFocusMode } from "@/hooks/use-focus-mode";
 import { NotesPanelOverlay } from "./notes-panel-overlay";
-import { ResourcesBottomSheet } from "./resources-bottom-sheet";
 import { FocusToggleFloating } from "./focus-toggle-floating";
 
 interface LessonLayoutShellProps {
   children: React.ReactNode;
   lessonKey?: string;
+  lessonId?: string;
+  courseSlug?: string;
 }
 
-export function LessonLayoutShell({ children, lessonKey }: LessonLayoutShellProps) {
-  const { isDrawerOpen, setDrawerOpen, isFocusMode, isNotesOverlayOpen, isResourcesSheetOpen } = useUILayoutStore();
+export function LessonLayoutShell({
+  children,
+  lessonKey,
+  lessonId,
+  courseSlug,
+}: LessonLayoutShellProps) {
+  const { isDrawerOpen, setDrawerOpen, isFocusMode, isNotesOverlayOpen } = useUILayoutStore();
   const [mounted] = useState(() => true);
 
   // Wire fullscreen → auto Focus Mode
   useFocusMode();
 
-
   return (
     <MotionConfig reducedMotion="user">
       <div
-        className="relative min-h-[100dvh] w-full selection:bg-blue-500/30 overflow-x-hidden"
-        style={{
-          backgroundColor: "#050812",
-          paddingTop: "2rem", // Extra space for the floating island header
-        }}
+        className="relative -mt-16 min-h-[100dvh] w-full overflow-x-hidden bg-[#060A14] pt-4 selection:bg-[#3399cc]/30 sm:pt-5 lg:-mt-[72px]"
       >
-        {/* 🎭 Theater Dimmer Overlay — Activated in Focus Mode */}
+        {/* Theater Dimmer Overlay — Activated in Focus Mode */}
         <AnimatePresence>
           {isFocusMode && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.8, ease: "easeInOut" }}
-              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] pointer-events-none"
+              transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              className="pointer-events-none fixed inset-0 z-40 bg-black/50 backdrop-blur-[2px]"
             />
           )}
         </AnimatePresence>
-
-        {/* Cinematic Screen Grain Overlay */}
-        <div 
-          className="pointer-events-none fixed inset-0 z-50 opacity-[0.02] mix-blend-overlay"
-          style={{ backgroundImage: "url('/assets/noise.svg')" }}
-        />
 
         <LayoutGroup>
           {mounted ? (
@@ -61,25 +56,24 @@ export function LessonLayoutShell({ children, lessonKey }: LessonLayoutShellProp
               <AnimatePresence mode="wait">
                 <motion.div
                   key={lessonKey}
-                  initial={{ opacity: 0, y: 16 }}
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -16 }}
-                  transition={{ duration: 0.25, ease: "easeOut" }}
-                  className="contents"
+                  exit={{ opacity: 0, y: -12 }}
+                  transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
+                  className="relative flex min-h-[100dvh] flex-col"
                 >
                   {children}
                 </motion.div>
               </AnimatePresence>
 
-              {/* ── Overlay Layers ──────────────────────────────────────────── */}
-              {/* Notes Panel (slide-in) */}
+              {/* Overlay Layers */}
               <AnimatePresence>
-                {isNotesOverlayOpen && <NotesPanelOverlay />}
-              </AnimatePresence>
-
-              {/* Resources Bottom Sheet */}
-              <AnimatePresence>
-                {isResourcesSheetOpen && <ResourcesBottomSheet />}
+                {isNotesOverlayOpen && (
+                  <NotesPanelOverlay
+                    lessonId={lessonId}
+                    courseSlug={courseSlug}
+                  />
+                )}
               </AnimatePresence>
             </Drawer>
           ) : (
