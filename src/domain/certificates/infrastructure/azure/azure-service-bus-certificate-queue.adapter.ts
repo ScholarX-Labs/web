@@ -1,4 +1,6 @@
 /**
+ * @deprecated Legacy Azure Service Bus queue adapter retained for 1-release rollback.
+ *
  * AzureServiceBusCertificateQueueAdapter
  *
  * Wraps the Azure Service Bus SDK behind ICertificateQueuePort.
