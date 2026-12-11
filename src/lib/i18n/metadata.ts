@@ -1,16 +1,13 @@
 import type { Metadata } from "next";
 import type { Locale } from "./locales";
 import { DEFAULT_LOCALE, LOCALE_CONFIG } from "./locales";
+import { getSiteUrl } from "@/lib/site-url";
 
 interface LocalizedMetadataArgs {
   locale: Locale;
   title: string;
   description: string;
   pathname: string;
-}
-
-function getBaseUrl() {
-  return process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, "") ?? "";
 }
 
 export function buildLocalizedPath(pathname: string, locale: Locale) {
@@ -24,7 +21,7 @@ export function generateLocalizedMetadata({
   description,
   pathname,
 }: LocalizedMetadataArgs): Metadata {
-  const baseUrl = getBaseUrl();
+  const baseUrl = getSiteUrl();
   const canonical = buildLocalizedPath(pathname, locale);
   const englishPath = buildLocalizedPath(pathname, "en");
   const arabicPath = buildLocalizedPath(pathname, "ar");
@@ -33,11 +30,11 @@ export function generateLocalizedMetadata({
     title,
     description,
     alternates: {
-      canonical,
+      canonical: `${baseUrl}${canonical}`,
       languages: {
-        en: englishPath,
-        ar: arabicPath,
-        "x-default": englishPath,
+        en: `${baseUrl}${englishPath}`,
+        ar: `${baseUrl}${arabicPath}`,
+        "x-default": `${baseUrl}${englishPath}`,
       },
     },
     openGraph: {
@@ -45,7 +42,7 @@ export function generateLocalizedMetadata({
       description,
       locale: locale === "ar" ? "ar_EG" : "en_US",
       alternateLocale: locale === "ar" ? ["en_US"] : ["ar_EG"],
-      url: baseUrl ? `${baseUrl}${canonical}` : canonical,
+      url: `${baseUrl}${canonical}`,
     },
   };
 }
