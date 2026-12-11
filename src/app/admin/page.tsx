@@ -2,13 +2,17 @@
 
 import { useAdminStats } from "@/hooks/admin/use-admin-stats";
 import { Card } from "@/components/ui/card";
-import { BookOpen, Users, CreditCard, MessageSquare, ArrowRight, Zap, TrendingUp, Clock, Settings, Sparkles } from "lucide-react";
+import { BookOpen, Users, UserCheck, CreditCard, MessageSquare, ArrowRight, Zap, TrendingUp, Clock, Settings, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { useState } from "react";
 import { UnsavePopup } from "@/components/ui/unsave-popup";
 import ProgressIndicator from "@/components/ui/progress-indicator";
 import { useRouter } from "next/navigation";
+
+// TODO: Replace temporary placeholder counts once the dedicated user-counting component is built.
+const PLACEHOLDER_TOTAL_USERS = 21748;
+const PLACEHOLDER_ACTIVE_USERS = 10358;
 
 const container = {
   hidden: { opacity: 0 },
@@ -28,7 +32,7 @@ const item = {
 export default function AdminDashboardPage() {
   const router = useRouter();
   const { data, isLoading } = useAdminStats();
-  const stats = data as Record<string, number> | undefined;
+  const stats = data;
   const [hasChanges, setHasChanges] = useState(false);
 
   const handleSave = async () => {
@@ -36,9 +40,17 @@ export default function AdminDashboardPage() {
     setHasChanges(false);
   };
 
-  const tiles = [
+  const tiles: Array<{
+    label: string;
+    value: number;
+    isStatic?: boolean;
+    icon: typeof BookOpen;
+    href: string;
+    gradient: string;
+    shadow: string;
+  }> = [
     {
-      label: "Registry Total",
+      label: "Total Courses",
       value: stats?.totalCourses ?? 0,
       icon: BookOpen,
       href: "/admin/courses",
@@ -46,15 +58,25 @@ export default function AdminDashboardPage() {
       shadow: "shadow-blue-500/25",
     },
     {
-      label: "Active Nodes",
-      value: stats?.totalUsers ?? 0,
+      label: "Total Users",
+      value: PLACEHOLDER_TOTAL_USERS,
+      isStatic: true,
       icon: Users,
       href: "/admin/users",
       gradient: "from-indigo-600 to-indigo-700",
       shadow: "shadow-indigo-500/25",
     },
     {
-      label: "Gross Capital",
+      label: "Active Users",
+      value: PLACEHOLDER_ACTIVE_USERS,
+      isStatic: true,
+      icon: UserCheck,
+      href: "/admin/users",
+      gradient: "from-emerald-600 to-emerald-700",
+      shadow: "shadow-emerald-500/25",
+    },
+    {
+      label: "Total Subscriptions",
       value: stats?.totalSubscriptions ?? 0,
       icon: CreditCard,
       href: "/admin/subscriptions",
@@ -62,7 +84,7 @@ export default function AdminDashboardPage() {
       shadow: "shadow-slate-900/25",
     },
     {
-      label: "Direct Signal",
+      label: "Total Inquiries",
       value: stats?.totalInquiries ?? 0,
       icon: MessageSquare,
       href: "/admin/inquiries",
@@ -118,7 +140,7 @@ export default function AdminDashboardPage() {
         variants={container}
         initial="hidden"
         animate="show"
-        className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5"
       >
         {tiles.map((tile) => (
           <motion.div key={tile.label} variants={item}>
@@ -133,9 +155,9 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="space-y-1">
                     <p className="text-[11px] font-black text-slate-400 uppercase tracking-[0.25em]">{tile.label}</p>
-                    <p className="text-5xl font-[900] text-slate-900 tracking-tighter">
-                      {isLoading ? (
-                        <span className="inline-block w-24 h-12 bg-slate-100 rounded-2xl animate-pulse" />
+                    <p className="text-4xl font-[900] text-slate-900 tracking-tighter tabular-nums">
+                      {isLoading && !tile.isStatic ? (
+                        <span className="inline-block w-24 h-10 bg-slate-100 rounded-2xl animate-pulse" />
                       ) : (
                         tile.value.toLocaleString()
                       )}
