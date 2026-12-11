@@ -6,6 +6,10 @@ import { ROUTES } from "./lib/routes";
 import { isLocale } from "@/lib/i18n/locales";
 import { routing, getLocalizedPathname } from "@/lib/i18n/routing";
 import { ROUTE_INVENTORY } from "@/lib/i18n/route-inventory";
+import {
+  VISITOR_ID_COOKIE,
+  VISITOR_ID_HEADER,
+} from "@/lib/flags/identify";
 
 const SESSION_COOKIE_NAME = "better-auth.session_token";
 const SECURE_SESSION_COOKIE_NAME = `__Secure-${SESSION_COOKIE_NAME}`;
@@ -40,6 +44,7 @@ const EXCLUDED_PREFIXES = [
   "/api/",
   "/admin/",
   "/ingest/",
+  "/.well-known/",
   "/_next/",
   "/favicon",
   "/monitoring",
@@ -184,15 +189,34 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(new URL(target, request.url));
   }
 
+  // Ensure anonymous visitors get a sticky Statsig bucketing ID from request #1.
+  const existingVisitorId = request.cookies.get(VISITOR_ID_COOKIE)?.value?.trim();
+  const visitorId = existingVisitorId || crypto.randomUUID();
+  if (!existingVisitorId) {
+    request.headers.set(VISITOR_ID_HEADER, visitorId);
+  }
+
   // intlProxy is called last so its response headers and locale cookie
   // are always present in the final response (never discarded by a redirect above).
-  return intlProxy(request);
+  const response = intlProxy(request);
+
+  if (!existingVisitorId) {
+    response.cookies.set(VISITOR_ID_COOKIE, visitorId, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: 60 * 60 * 24 * 365,
+    });
+  }
+
+  return response;
 }
 
 export const config = {
   // Exclude API routes, Next.js internals, static assets, and route-handler
   // sub-paths that use non-page route.ts files (download, etc.).
   matcher: [
-    "/((?!api|_next/static|_next/image|.*\\..*|certificates/.*/download).*)",
+    "/((?!api|_next/static|_next/image|\\.well-known|.*\\..*|certificates/.*/download).*)",
   ],
 };
