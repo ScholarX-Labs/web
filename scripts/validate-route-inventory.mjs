@@ -1,34 +1,8 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
+import routeInventoryModule from "../src/lib/i18n/route-inventory.ts";
 
-const ROUTE_INVENTORY = [
-  { routeId: "home", englishPath: "/", status: "localized", arabicPath: "/ar" },
-  { routeId: "about", englishPath: "/about", status: "localized", arabicPath: "/ar/about" },
-  { routeId: "contact", englishPath: "/contact", status: "localized", arabicPath: "/ar/contact" },
-  { routeId: "courses.index", englishPath: "/courses", status: "localized", arabicPath: "/ar/courses" },
-  { routeId: "courses.detail", englishPath: "/courses/[slug]", status: "localized", arabicPath: "/ar/courses/[slug]" },
-  { routeId: "courses.leaderboard", englishPath: "/courses/[slug]/leaderboard", status: "localized", arabicPath: "/ar/courses/[slug]/leaderboard" },
-  { routeId: "courses.lessons", englishPath: "/courses/[slug]/lessons", status: "localized", arabicPath: "/ar/courses/[slug]/lessons" },
-  { routeId: "courses.lessonDetail", englishPath: "/courses/[slug]/lessons/[lessonId]", status: "localized", arabicPath: "/ar/courses/[slug]/lessons/[lessonId]" },
-  { routeId: "opportunities.index", englishPath: "/opportunities", status: "localized", arabicPath: "/ar/opportunities" },
-  { routeId: "opportunities.detail", englishPath: "/opportunity/[id]", status: "localized", arabicPath: "/ar/opportunity/[id]" },
-  { routeId: "certificates.index", englishPath: "/certificates", status: "localized", arabicPath: "/ar/certificates" },
-  { routeId: "certificates.verify", englishPath: "/certificates/[certificateNumber]", status: "localized", arabicPath: "/ar/certificates/[certificateNumber]" },
-  { routeId: "certificates.download", englishPath: "/certificates/[certificateNumber]/download", status: "english_only" },
-  { routeId: "aiSearch.index", englishPath: "/ai-search", status: "localized", arabicPath: "/ar/ai-search" },
-  { routeId: "profile.index", englishPath: "/profile", status: "localized", arabicPath: "/ar/profile" },
-  { routeId: "scholar.publicProfile", englishPath: "/scholar/[username]", status: "localized", arabicPath: "/ar/scholar/[username]" },
-  { routeId: "auth.signup", englishPath: "/auth/signup", status: "localized", arabicPath: "/ar/auth/signup" },
-  { routeId: "auth.signin", englishPath: "/auth/signin", status: "localized", arabicPath: "/ar/auth/signin" },
-  { routeId: "auth.forgotPassword", englishPath: "/auth/forgot-password", status: "localized", arabicPath: "/ar/auth/forgot-password" },
-  { routeId: "auth.resetPassword", englishPath: "/auth/reset-password", status: "localized", arabicPath: "/ar/auth/reset-password" },
-  { routeId: "auth.verifyEmail", englishPath: "/auth/verify-email", status: "localized", arabicPath: "/ar/auth/verify-email" },
-  { routeId: "auth.collectPhone", englishPath: "/auth/collect-phone", status: "localized", arabicPath: "/ar/auth/collect-phone" },
-  { routeId: "admin.*", englishPath: "/admin/*", status: "admin_only" },
-  { routeId: "api.*", englishPath: "/api/*", status: "api_only" },
-  { routeId: "ingest.*", englishPath: "/ingest/*", status: "api_only" },
-  { routeId: "sentryTest", englishPath: "/sentry-test", status: "diagnostic_only" },
-];
+const { ROUTE_INVENTORY } = routeInventoryModule;
 
 function getPageFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
