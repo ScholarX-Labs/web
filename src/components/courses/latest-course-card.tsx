@@ -26,6 +26,10 @@ import { useCourseSheetStore } from "@/stores/course-sheet.store";
 import { useEnrollIntentController } from "@/lib/enrollment/intent-controller";
 import { useTranslations } from "next-intl";
 import { AnimatedCounter } from "@/components/courses/animated-counter";
+import {
+  STUDENT_COUNT_DISPLAY_THRESHOLD,
+  isBelowStudentCountThreshold,
+} from "./counter.constants";
 
 interface LatestCourseCardProps {
   course: Course;
@@ -228,13 +232,21 @@ export function LatestCourseCard({
                 className="flex items-center gap-1.5 bg-orange-500/15 text-orange-700 px-2.5 py-1 rounded-md text-[11px] font-bold border border-orange-500/30 shadow-[0_0_12px_-2px_rgba(249,115,22,0.4)] backdrop-blur-sm transition-all"
               >
                 <Users className="w-3.5 h-3.5" />
-                <AnimatedCounter 
-                  value={course.studentsCount} 
-                  label={t("studentsCount", { count: course.studentsCount }).replace(/[\d,K\+]+/g, "").trim()}
-                  layout="inline"
-                  suffix="+"
-                  abbreviated={true}
-                />
+                {isBelowStudentCountThreshold(course.studentsCount) ? (
+                  <span>
+                    {t("studentsCountUnderThreshold", {
+                      threshold: STUDENT_COUNT_DISPLAY_THRESHOLD,
+                    })}
+                  </span>
+                ) : (
+                  <AnimatedCounter
+                    value={course.studentsCount}
+                    label={t("studentsCount", { count: course.studentsCount }).replace(/[\d,K\+]+/g, "").trim()}
+                    layout="inline"
+                    suffix="+"
+                    abbreviated={true}
+                  />
+                )}
               </motion.div>
             )}
             <div
