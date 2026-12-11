@@ -1,18 +1,64 @@
 {
   "meta": {
     "title": "Contact ScholarX",
-    "description": "Share your questions, feedback, or partnership ideas with the ScholarX team."
+    "description": "Let's create more opportunities together. Reach out for student support, partnerships, sponsorships, or general inquiries."
   },
   "hero": {
     "eyebrow": "Contact Us",
-    "title": "We would love to hear from you",
-    "description": "Share your question, feedback, or idea. Fill in the form and our team will review your message as soon as possible."
+    "title": "Let's create more opportunities together.",
+    "description": "Whether you are a student with a question, an organization interested in partnering, or a sponsor supporting youth access to global opportunities, we would love to hear from you."
+  },
+  "channels": {
+    "eyebrow": "How Can We Help?",
+    "title": "Choose the channel that best fits your inquiry.",
+    "cta": "Select & Message",
+    "items": {
+      "student_support": {
+        "title": "For Students",
+        "body": "Questions about opportunities, Scholarship Bootcamp, workshops, or navigating ScholarX."
+      },
+      "partnership": {
+        "title": "For Partnerships",
+        "body": "Universities, student initiatives, NGOs, and youth organizations looking to collaborate."
+      },
+      "sponsorship": {
+        "title": "For Organizations & Sponsors",
+        "body": "Support ScholarX Summit, training cohorts, or community access initiatives across Egypt."
+      },
+      "general": {
+        "title": "General Inquiries",
+        "body": "Media, speaking invitations, feedback, or anything else on your mind."
+      }
+    }
+  },
+  "social": {
+    "eyebrow": "Follow ScholarX",
+    "title": "Stay connected with our community.",
+    "description": "Follow our channels for newly verified opportunities, workshops, and Summit announcements.",
+    "brandSignOff": "ScholarX · Discover. Prepare. Achieve."
   },
   "form": {
+    "eyebrow": "Direct Message",
     "title": "Send us a message",
+    "subtitle": "Share a few details below and we will route your message to the right team.",
+    "responseTime": "Replies in 1–2 business days",
+    "privacyNote": "We only use your details to respond to your inquiry.",
     "ariaLabel": "Contact us form",
+    "inquiryTypeLabel": "Inquiry type",
+    "types": {
+      "student_support": "For Students",
+      "partnership": "Partnership",
+      "sponsorship": "Sponsorship",
+      "general": "General"
+    },
     "toast": {
-      "success": "Your response was recorded.",
+      "success": "Your message was received. Our team will get back to you soon.",
+      "successByType": {
+        "student_support": "Thanks for reaching out! Our student support team has received your message.",
+        "partnership": "Thank you! Our partnerships team has received your inquiry.",
+        "sponsorship": "Thank you for your interest in supporting ScholarX! Our team will follow up shortly.",
+        "general": "Your message was received. Our team will get back to you soon."
+      },
       "error": "We could not record your response. Please try again."
     },
     "fields": {
@@ -38,8 +84,8 @@
       }
     },
     "submit": {
-      "idle": "Submit",
-      "submitting": "Submitting..."
+      "idle": "Send Message",
+      "submitting": "Sending..."
     },
     "validation": {
       "firstNameRequired": "First name is required",
