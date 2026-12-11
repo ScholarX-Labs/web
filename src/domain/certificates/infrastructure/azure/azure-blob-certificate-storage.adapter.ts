@@ -19,7 +19,10 @@ import { CertificateError } from "../../domain/certificate-errors";
 export class AzureBlobCertificateStorageAdapter
   implements ICertificateStoragePort
 {
+  readonly primaryProvider = "azure_blob" as const;
   private readonly connectionString: string;
+  private clientPromise: Promise<import("@azure/storage-blob").BlobServiceClient> | null =
+    null;
 
   constructor(connectionString?: string) {
     const cs =
@@ -34,12 +37,17 @@ export class AzureBlobCertificateStorageAdapter
     this.connectionString = cs;
   }
 
-  private async getClient() {
-    // Lazy import keeps Azure SDK out of the Next.js bundle
-    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-    // @ts-ignore -- @azure/storage-blob is installed in the worker container, not the web bundle
-    const { BlobServiceClient } = await import("@azure/storage-blob");
-    return BlobServiceClient.fromConnectionString(this.connectionString);
+  private getClient() {
+    if (!this.clientPromise) {
+      // Lazy import keeps Azure SDK out of the primary Next.js route path
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-ignore -- @azure/storage-blob is in devDependencies for legacy fallback
+      this.clientPromise = import("@azure/storage-blob").then(
+        ({ BlobServiceClient }) =>
+          BlobServiceClient.fromConnectionString(this.connectionString),
+      );
+    }
+    return this.clientPromise;
   }
 
   async upload(input: CertificateStorageUploadInput): Promise<void> {
